@@ -9,9 +9,15 @@ interface AsesiLayoutProps {
   tahap?: number
   flow?: 'praasesmen' | 'perjanjian'
   showVerifikasiTukAjj?: boolean
+  /**
+   * Panel tambahan di kolom kanan, dirender DI ATAS panel file.
+   * Dipakai APL-01 untuk panel "Pengalaman Kerja" — lewat prop ini supaya
+   * halaman praasesmen lain tidak ikut berubah.
+   */
+  extraSidePanel?: ReactNode
 }
 
-export default function AsesiLayout({ children, currentStep, idIzin, tahap, flow, showVerifikasiTukAjj }: AsesiLayoutProps) {
+export default function AsesiLayout({ children, currentStep, idIzin, tahap, flow, showVerifikasiTukAjj, extraSidePanel }: AsesiLayoutProps) {
   const [showSteps, setShowSteps] = useState(false)
   const [showFiles, setShowFiles] = useState(false)
   const [filePanelCollapsed, setFilePanelCollapsed] = useState(false)
@@ -30,7 +36,10 @@ export default function AsesiLayout({ children, currentStep, idIzin, tahap, flow
 
       {/* File Panel - desktop */}
       <div className="hidden lg:block" style={{ position: 'sticky', top: '100px', alignSelf: 'flex-start' }}>
-        <Apl02FilePanel idIzin={idIzin} onCollapse={setFilePanelCollapsed} />
+        {extraSidePanel}
+        <div style={{ marginTop: extraSidePanel ? '12px' : 0 }}>
+          <Apl02FilePanel idIzin={idIzin} onCollapse={setFilePanelCollapsed} />
+        </div>
       </div>
 
       {/* Floating button - Steps (mobile) */}
