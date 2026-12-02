@@ -178,11 +178,18 @@ function Apl01Layout({
           maxWidth: '1600px',
           margin: '0 auto',
           display: docked ? 'grid' : 'block',
-          gridTemplateColumns: docked ? '1fr 860px 1fr' : undefined,
+          gridTemplateColumns: docked ? 'minmax(0, 1fr) minmax(0, 860px) minmax(0, 1fr)' : undefined,
           columnGap: docked ? '20px' : undefined,
           alignItems: 'start',
         }}
       >
+        {/*
+          Pengisi kolom kiri. Tanpa ini, dua anak grid (formulir + panel) jatuh ke
+          kolom 1 dan 2, sehingga formulir terhimpit ke gutter 1fr dan kolom 860px
+          yang seharusnya untuk formulir malah kosong di sebelah kanan.
+        */}
+        {docked && <div aria-hidden="true" />}
+
         <div style={{ maxWidth: '860px', margin: docked ? 0 : '0 auto', minWidth: 0 }}>
           <UuidStepIndicator currentStep={2} isVerifikasiPage={false} />
           <div style={{ background: '#fff', boxShadow: '0 2px 12px rgba(0,0,0,0.12)', padding: '32px 40px', marginTop: '24px', borderRadius: '2px' }}>
@@ -191,7 +198,7 @@ function Apl01Layout({
         </div>
 
         {docked && (
-          <div style={{ position: 'sticky', top: '100px', justifySelf: 'end', width: '330px' }}>
+          <div style={{ position: 'sticky', top: '100px', justifySelf: 'start', width: '330px', minWidth: 0 }}>
             {sidePanel}
           </div>
         )}
