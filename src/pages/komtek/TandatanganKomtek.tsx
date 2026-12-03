@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { useNavigate } from "react-router-dom"
+
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -16,7 +16,6 @@ import { jenisKelasLabel } from "@/lib/utils"
 import { KetuaKomtekIcon } from "@/components/komtek/KetuaKomtekIcon"
 
 export default function TandatanganKomtek() {
-  const navigate = useNavigate()
   const [page, setPage] = useState(1)
   const [perPage, setPerPage] = useState(10)
   const [search, setSearch] = useState('')
@@ -77,7 +76,7 @@ export default function TandatanganKomtek() {
           <Crown className="w-4 h-4" />
           {ketuaOnly ? "Semua Kegiatan" : "Ketua Saya"}
         </Button>
-        <Button variant="outline" onClick={() => navigate("/komtek/riwayat")} className="whitespace-nowrap">
+        <Button variant="outline" to="/komtek/riwayat" className="whitespace-nowrap">
           <History className="w-4 h-4" />
           Riwayat
         </Button>
@@ -123,7 +122,7 @@ export default function TandatanganKomtek() {
                     ]}
                     badges={[getStatusBadge(doc.jadwal_id), <StatusUjiBadge key="uji" status={doc.status_uji} />]}
                     cornerElement={isKetua ? <KetuaKomtekIcon signed={!!progress?.my_ttd_signed} /> : undefined}
-                    onClick={() => navigate(`/komtek/belum-ditandatangani/${doc.jadwal_id}`)}
+                    to={`/komtek/belum-ditandatangani/${doc.jadwal_id}`}
                   />
                 )
               })}

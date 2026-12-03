@@ -9,3 +9,5 @@ dist
 !.env.local.example
 !.env.example
 main-portal/.env.example
+.claude-mem/
+.commandcode/

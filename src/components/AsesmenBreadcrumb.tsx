@@ -1,4 +1,4 @@
-import { useNavigate } from "react-router-dom"
+import { Link } from "react-router-dom"
 import { useAuth } from "@/contexts/auth-context"
 import { RoleId } from "@/lib/rbac-config"
 
@@ -8,7 +8,6 @@ interface AsesmenBreadcrumbProps {
 }
 
 export default function AsesmenBreadcrumb({ currentPage, isAsesorOverride }: AsesmenBreadcrumbProps) {
-  const navigate = useNavigate()
   const { user } = useAuth()
   const isAsesor = isAsesorOverride ?? user?.role?.id === RoleId.ASESOR
 
@@ -16,7 +15,12 @@ export default function AsesmenBreadcrumb({ currentPage, isAsesorOverride }: Ase
     <div style={{ borderBottom: '1px solid #999', background: '#fff' }}>
       <div style={{ padding: '12px 16px', width: '100%', margin: '0 auto' }}>
         <div style={{ display: 'flex', gap: '8px', fontSize: '13px', color: '#666' }}>
-          <span style={{ cursor: 'pointer', textDecoration: 'underline' }} onClick={() => navigate(isAsesor ? "/asesor/dashboard" : "/asesi/dashboard")}>Dashboard</span>
+          <Link
+            to={isAsesor ? "/asesor/dashboard" : "/asesi/dashboard"}
+            style={{ cursor: 'pointer', textDecoration: 'underline', color: 'inherit' }}
+          >
+            Dashboard
+          </Link>
           <span>/</span>
           <span>Asesmen</span>
           <span>/</span>

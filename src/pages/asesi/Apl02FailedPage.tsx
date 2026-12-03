@@ -1,5 +1,5 @@
 ﻿import { useEffect } from "react"
-import { useNavigate } from "react-router-dom"
+import { Link } from "react-router-dom"
 import { API_BASE_URL } from "@/config/api"
 import { BRANDING } from "@/config/branding"
 
@@ -17,7 +17,6 @@ function clearSession() {
 }
 
 export default function Apl02FailedPage() {
-  const navigate = useNavigate()
   const isUuidFlow = !!sessionStorage.getItem("praasesmen_uuid_data")
 
   useEffect(() => {
@@ -74,8 +73,8 @@ export default function Apl02FailedPage() {
               </p>
             </div>
           ) : (
-            <button
-              onClick={() => navigate('/login')}
+            <Link
+              to="/login"
               style={{
                 padding: '12px 32px',
                 background: BRANDING.primaryColor,
@@ -101,7 +100,7 @@ export default function Apl02FailedPage() {
               }}
             >
               Kembali ke Login
-            </button>
+            </Link>
           )}
         </div>
       </div>

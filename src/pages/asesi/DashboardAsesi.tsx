@@ -1,7 +1,7 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { User, FileCheck, Calendar, Clock, Upload, AlertCircle, CheckCircle2, Play } from "lucide-react"
-import { useNavigate } from "react-router-dom"
+import { useNavigate, Link } from "react-router-dom"
 import { useKegiatanAsesi } from "@/hooks/useKegiatan"
 import { useDataDokumenAsesmen } from "@/hooks/useDataDokumenAsesmen"
 import { EmptyState } from "@/components/ui/EmptyState"
@@ -294,22 +294,22 @@ export default function DashboardAsesi() {
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <button
-              onClick={() => navigate("/asesi/profile")}
+            <Link
+              to="/asesi/profile"
               className="p-4 border border-slate-200 rounded-lg hover:border-primary hover:bg-primary/5 transition-colors text-left"
             >
               <User className="w-6 h-6 text-primary mb-2" />
               <p className="font-semibold text-slate-800">Lengkapi Profil</p>
               <p className="text-sm text-slate-600">Update data diri Anda</p>
-            </button>
-            <button
-              onClick={() => navigate("/asesi/documents")}
+            </Link>
+            <Link
+              to="/asesi/documents"
               className="p-4 border border-slate-200 rounded-lg hover:border-primary hover:bg-primary/5 transition-colors text-left"
             >
               <Upload className="w-6 h-6 text-primary mb-2" />
               <p className="font-semibold text-slate-800">Upload Dokumen</p>
               <p className="text-sm text-slate-600">Lengkapi dokumen persyaratan</p>
-            </button>
+            </Link>
             <button
               onClick={handleNavigateToAsesmen}
               disabled={!asesiId}

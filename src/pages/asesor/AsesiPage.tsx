@@ -487,7 +487,7 @@ export default function AsesiPage() {
         <UserCheck className="w-16 h-16 mx-auto mb-4 text-slate-400" />
         <h3 className="text-xl font-semibold text-slate-800 mb-2">Kegiatan Tidak Ditemukan</h3>
         <p className="text-slate-600">Kegiatan dengan ID tersebut tidak tersedia</p>
-        <Button onClick={() => navigate("/asesor/dashboard")} className="mt-4">Kembali ke Dashboard</Button>
+        <Button to="/asesor/dashboard" className="mt-4">Kembali ke Dashboard</Button>
       </div>
     )
   }

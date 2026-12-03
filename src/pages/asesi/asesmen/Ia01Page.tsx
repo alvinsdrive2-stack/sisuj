@@ -124,6 +124,7 @@ export default function Ia01Page() {
     asesor2?: BarcodeData | null
   } | null>(null)
   const [isSaving, setIsSaving] = useState(false)
+  const [isDataLoading, setIsDataLoading] = useState(true)
   const [expandedKelompok, setExpandedKelompok] = useState<Set<number>>(new Set())
   const [dokumenId, setDokumenId] = useState<number | null>(null)
   const [kelompokKerjaData, setKelompokKerjaData] = useState<KelompokKerjaItem[]>([])
@@ -147,6 +148,7 @@ export default function Ia01Page() {
 
     if (!id) {
       console.error("No id_izin found")
+      setIsDataLoading(false)
       return
     }
 
@@ -231,6 +233,8 @@ export default function Ia01Page() {
       }
     } catch (err) {
       console.error("Error fetching IA01:", err)
+    } finally {
+      setIsDataLoading(false)
     }
   }, [id, authLoading])
 
@@ -299,7 +303,7 @@ export default function Ia01Page() {
     setUmpanBalik(value)
   }
 
-  if (!kelompokKerjaData.length) return <FullPageLoader text="Memuat data..." />
+  if (isDataLoading) return <FullPageLoader text="Memuat data..." />
 
   return (
     <div style={{ minHeight: '100vh', background: '#f5f5f5', fontFamily: 'Arial, Helvetica, sans-serif' }}>
@@ -386,6 +390,14 @@ export default function Ia01Page() {
         </div>
 
         {/* KELOMPOK PEKERJAAN */}
+        {!kelompokKerjaData.length && (
+          <div style={{ background: '#fff', border: '2px solid #000', padding: '16px', fontSize: '13px', marginBottom: '15px' }}>
+            <b>Belum ada data kelompok pekerjaan.</b>
+            <div style={{ marginTop: '6px', color: '#555' }}>
+              Dokumen FR.IA.01 ini belum diisi unit kompetensinya. Hubungi admin LSP untuk melengkapi.
+            </div>
+          </div>
+        )}
         {kelompokKerjaData.map((kelompok) => (
           <div key={kelompok.id} style={{ marginBottom: '15px' }}>
             {/* Kelompok Header */}

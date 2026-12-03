@@ -705,7 +705,7 @@ export default function Ia04aPage() {
           {/* Buttons */}
           <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end' }}>
             {isAsesor && (
-            <ActionButton variant="secondary" onClick={() => navigate("/asesi/dashboard")}>
+            <ActionButton variant="secondary" to="/asesi/dashboard">
               Kembali
             </ActionButton>
             )}

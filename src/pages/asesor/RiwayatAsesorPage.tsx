@@ -5,7 +5,7 @@ import { ErrorState } from "@/components/ui/ErrorState"
 import { Calendar, Users, Clock, ChevronRight, Search, History, Video } from "lucide-react"
 import { useKegiatanAsesorRiwayat, useVideoStatusByJadwal } from "@/hooks/useKegiatan"
 import { SimpleSpinner } from "@/components/ui/loading-spinner"
-import { useNavigate } from "react-router-dom"
+import { Link } from "react-router-dom"
 import { useState } from "react"
 import { Pagination } from "@/components/ui/Pagination"
 import { jenisKelasLabel } from "@/lib/utils"
@@ -18,7 +18,6 @@ const TAHAP_BADGE: Record<number, { label: string; className: string }> = {
 }
 
 export default function RiwayatAsesorPage() {
-  const navigate = useNavigate()
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
   const { kegiatans, isLoading, error, pagination } = useKegiatanAsesorRiwayat(search, page)
@@ -73,10 +72,10 @@ export default function RiwayatAsesorPage() {
                   const tahapBadge = TAHAP_BADGE[kegiatan.tahap] || TAHAP_BADGE[2]
 
                   return (
-                    <div
+                    <Link
                       key={kegiatan.jadwal_id}
-                      className="p-4 border border-slate-200 rounded-lg hover:shadow-md bg-white cursor-pointer"
-                      onClick={() => navigate(`/asesor/asesi/${kegiatan.jadwal_id}?riwayat`)}
+                      to={`/asesor/asesi/${kegiatan.jadwal_id}?riwayat`}
+                      className="block p-4 border border-slate-200 rounded-lg hover:shadow-md bg-white cursor-pointer"
                     >
                       <div className="flex items-start justify-between mb-2">
                         <div className="flex-1">
@@ -111,7 +110,7 @@ export default function RiwayatAsesorPage() {
                           </span>
                         )}
                       </div>
-                    </div>
+                    </Link>
                   )
                 })}
               </div>

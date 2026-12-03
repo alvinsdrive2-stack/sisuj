@@ -3,7 +3,7 @@ import { Badge } from "@/components/ui/badge"
 import { Calendar, Users, Clock, ChevronRight, ClipboardList, FileCheck, Award, Video } from "lucide-react"
 import { useKegiatanAsesorList, useVideoStatusByJadwal } from "@/hooks/useKegiatan"
 import { SimpleSpinner } from "@/components/ui/loading-spinner"
-import { useNavigate } from "react-router-dom"
+import { Link } from "react-router-dom"
 import { useMemo } from "react"
 import { jenisKelasLabel } from "@/lib/utils"
 import { formatShortDateWIB, formatTimeWIB } from "@/lib/date-utils"
@@ -15,7 +15,6 @@ const TAHAP_CARDS = [
 ] as const
 
 export default function DashboardAsesor() {
-  const navigate = useNavigate()
   const { kegiatans, isLoading } = useKegiatanAsesorList(true)
   const videoJadwalIds = kegiatans.filter(k => k.jenis_kelas === '2').map(k => String(k.jadwal_id))
   const { statusMap: videoStatusMap } = useVideoStatusByJadwal(videoJadwalIds)
@@ -42,10 +41,10 @@ export default function DashboardAsesor() {
           {/* Stats Cards */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {TAHAP_CARDS.map(({ tahap, title, icon: Icon, color, hoverColor, path }) => (
-              <div
+              <Link
                 key={tahap}
-                className={`p-6 rounded-lg border border-slate-200 cursor-pointer transition-colors ${hoverColor}`}
-                onClick={() => navigate(path)}
+                to={path}
+                className={`block p-6 rounded-lg border border-slate-200 cursor-pointer transition-colors ${hoverColor}`}
               >
                 <div className="flex items-center justify-between">
                   <div>
@@ -56,7 +55,7 @@ export default function DashboardAsesor() {
                     <Icon className="w-6 h-6" />
                   </div>
                 </div>
-              </div>
+              </Link>
             ))}
           </div>
 
@@ -72,10 +71,10 @@ export default function DashboardAsesor() {
               <CardContent>
                 <div className="space-y-3">
                   {recentKegiatan.map((kegiatan) => (
-                    <div
+                    <Link
                       key={kegiatan.jadwal_id}
-                      className="p-4 border border-slate-200 rounded-lg hover:shadow-md bg-white cursor-pointer"
-                      onClick={() => navigate(`/asesor/asesi/${kegiatan.jadwal_id}`)}
+                      to={`/asesor/asesi/${kegiatan.jadwal_id}`}
+                      className="block p-4 border border-slate-200 rounded-lg hover:shadow-md bg-white cursor-pointer"
                     >
                       <div className="flex items-start justify-between mb-2">
                         <div className="flex-1">
@@ -106,7 +105,7 @@ export default function DashboardAsesor() {
                           </span>
                         )}
                       </div>
-                    </div>
+                    </Link>
                   ))}
                 </div>
               </CardContent>

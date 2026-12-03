@@ -473,14 +473,18 @@ function NavigationTracker() {
       if (link && href && href.startsWith('/')) {
         const path = extractPath(href)
         sessionStorage.setItem('validated_nav_path', path)
-        // Link yang dibuka di TAB BARU (mis. tombol "Revisi Jawaban", target=_blank
-        // + rel=noopener) → sessionStorage tab baru kosong, jadi simpan grant
-        // lintas-tab sekali pakai supaya guard tidak melempar ke dashboard.
+        // Link yang dibuka di TAB BARU (target=_blank+noopener, Ctrl/Cmd+klik,
+        // Shift+klik, atau middle-click) tidak memicu pushState di tab ini —
+        // sessionStorage tab baru kosong, jadi simpan grant lintas-tab sekali
+        // pakai supaya guard tidak melempar ke dashboard.
         const tgt = link.getAttribute('target')
-        if (tgt && tgt !== '_self') grantNavPath(path)
+        const opensNewTab =
+          (tgt && tgt !== '_self') || e.ctrlKey || e.metaKey || e.shiftKey || e.button === 1
+        if (opensNewTab) grantNavPath(path)
       }
     }
     document.addEventListener('click', handleClick)
+    document.addEventListener('auxclick', handleClick)
 
     // Clear flag on back/forward — popstate fires before React Router processes it,
     // so ValidatedNavigationRoute sees no matching path and redirects to dashboard
@@ -493,6 +497,7 @@ function NavigationTracker() {
       history.pushState = origPushState
       history.replaceState = origReplaceState
       document.removeEventListener('click', handleClick)
+      document.removeEventListener('auxclick', handleClick)
       window.removeEventListener('popstate', handlePopState)
     }
   }, [])

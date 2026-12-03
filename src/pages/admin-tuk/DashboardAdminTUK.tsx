@@ -4,7 +4,7 @@ import { Shield, Calendar, Users, CheckCircle2, Clock, ChevronRight, Play, Histo
 import { EmptyState } from "@/components/ui/EmptyState"
 import { ErrorState } from "@/components/ui/ErrorState"
 import { Pagination } from "@/components/ui/Pagination"
-import { useNavigate } from "react-router-dom"
+import { Link } from "react-router-dom"
 import { useKegiatanAdminTUK, useListAsesi, useKegiatanHistoryAdminTUK } from "@/hooks/useKegiatan"
 import { useBatchAbsenData } from "@/hooks/useAbsenData"
 import { formatDateWIB, formatTimeWIB } from "@/lib/date-utils"
@@ -17,7 +17,6 @@ import { toast } from "@/components/ui/toast"
 import { useRealtimeSync } from "@/hooks/useRealtimeSync"
 
 export default function DashboardAdminTUK() {
-  const navigate = useNavigate()
   const [activeTab, setActiveTab] = useState<'jadwal' | 'riwayat'>('jadwal')
   const [currentPage, setCurrentPage] = useState(1)
   const [historyPage, setHistoryPage] = useState(1)
@@ -156,9 +155,9 @@ export default function DashboardAdminTUK() {
     }
 
     return (
-      <div
-        onClick={() => navigate(`/admin-tuk/list-asesi/${kegiatan.jadwal_id}`)}
-        className="p-4 border border-slate-200 dark:border-slate-700 rounded-lg hover:border-primary cursor-pointer transition-all hover:shadow-md bg-white dark:bg-slate-800"
+      <Link
+        to={`/admin-tuk/list-asesi/${kegiatan.jadwal_id}`}
+        className="block p-4 border border-slate-200 dark:border-slate-700 rounded-lg hover:border-primary cursor-pointer transition-all hover:shadow-md bg-white dark:bg-slate-800"
       >
         <div className="flex items-start justify-between mb-2">
           <div className="flex-1">
@@ -211,7 +210,7 @@ export default function DashboardAdminTUK() {
             </div>
           )}
         </div>
-      </div>
+      </Link>
     )
   })
 

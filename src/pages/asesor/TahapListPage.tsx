@@ -6,7 +6,7 @@ import { Calendar, Users, Clock, ChevronRight, Search, AlertCircle, UserCheck, V
 import { useKegiatanAsesorList, useVideoStatusByJadwal } from "@/hooks/useKegiatan"
 import { SimpleSpinner } from "@/components/ui/loading-spinner"
 import { Pagination } from "@/components/ui/Pagination"
-import { useNavigate } from "react-router-dom"
+import { Link } from "react-router-dom"
 import { useState } from "react"
 import { useAsesorAbsenPending } from "@/hooks/useAsesorAbsenPending"
 import { useAsesorPersiapanPending } from "@/hooks/useAsesorPersiapanPending"
@@ -24,7 +24,6 @@ interface TahapListPageProps {
 }
 
 export default function TahapListPage({ tahap }: TahapListPageProps) {
-  const navigate = useNavigate()
   const config = TAHAP_CONFIG[tahap]
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
@@ -81,10 +80,10 @@ export default function TahapListPage({ tahap }: TahapListPageProps) {
             <>
               <div className="space-y-3">
                 {kegiatans.map((kegiatan) => (
-                  <div
+                  <Link
                     key={kegiatan.jadwal_id}
-                    className="p-4 border border-slate-200 rounded-lg hover:shadow-md bg-white cursor-pointer"
-                    onClick={() => navigate(`/asesor/asesi/${kegiatan.jadwal_id}`)}
+                    to={`/asesor/asesi/${kegiatan.jadwal_id}`}
+                    className="block p-4 border border-slate-200 rounded-lg hover:shadow-md bg-white cursor-pointer"
                   >
                     <div className="flex items-start justify-between mb-2">
                       <div className="flex-1">
@@ -131,7 +130,7 @@ export default function TahapListPage({ tahap }: TahapListPageProps) {
                         </span>
                       )}
                     </div>
-                  </div>
+                  </Link>
                 ))}
               </div>
               <Pagination

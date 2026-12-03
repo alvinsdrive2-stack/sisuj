@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react"
-import { useNavigate, useParams } from "react-router-dom"
+import { useNavigate, useParams, Link } from "react-router-dom"
 import { API_BASE_URL } from "@/config/api"
 
 function clearUuidSession() {
@@ -56,7 +56,7 @@ export default function Apl02SuccessPage() {
       <div style={{ borderBottom: '1px solid #000', background: '#fff' }}>
         <div style={{ padding: '12px 16px', width: '100%', margin: '0 auto' }}>
           <div style={{ display: 'flex', gap: '8px', fontSize: '13px', color: '#666' }}>
-            <span style={{ cursor: 'pointer', textDecoration: 'underline' }} onClick={() => navigate("/asesi/dashboard")}>Dashboard</span>
+            <Link to="/asesi/dashboard" style={{ cursor: 'pointer', textDecoration: 'underline', color: 'inherit' }}>Dashboard</Link>
             <span>/</span>
             <span>Pra-Asesmen</span>
             <span>/</span>

@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react"
-import { useParams, useNavigate } from "react-router-dom"
+import { useParams, Link } from "react-router-dom"
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome"
 import { faFilePdf, faFilePowerpoint, faFileImage, faFile, faArrowLeft, faSpinner, faCalendar, faClock, faMapMarkerAlt } from "@fortawesome/free-solid-svg-icons"
 import DashboardNavbar from "@/components/DashboardNavbar"
@@ -59,7 +59,6 @@ const getPdfUrl = (url: string) => {
 
 export default function DetailDokumenAsesiPage() {
   const { id } = useParams<{ id: string }>()
-  const navigate = useNavigate()
   const { user } = useAuth()
   const { showError } = useToast()
 
@@ -158,11 +157,8 @@ export default function DetailDokumenAsesiPage() {
       <div style={{ borderBottom: '1px solid #999', background: '#fff' }}>
         <div style={{ padding: '12px 16px', maxWidth: '1200px', margin: '0 auto' }}>
           <div style={{ display: 'flex', gap: '8px', fontSize: '13px', color: '#666', alignItems: 'center' }}>
-            <span
-              style={{ cursor: 'pointer', textDecoration: 'underline' }}
-              onClick={() => navigate("/komtek/tandatangan")}
-            >
-              Dokumen
+            <span style={{ cursor: 'pointer', textDecoration: 'underline' }}>
+              <Link to="/komtek/tandatangan" style={{ color: 'inherit' }}>Dokumen</Link>
             </span>
             <span>/</span>
             <span>Detail Dokumen Asesi</span>
@@ -203,27 +199,15 @@ export default function DetailDokumenAsesiPage() {
 
         {/* Header */}
         <div style={{ marginBottom: '24px' }}>
-          <button
-            onClick={() => navigate("/komtek/tandatangan")}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-              padding: '8px 16px',
-              background: '#fff',
-              border: '1px solid #e5e7eb',
-              borderRadius: '8px',
-              cursor: 'pointer',
-              fontSize: '14px',
-              color: '#374151',
-              transition: 'all 0.2s'
-            }}
+          <Link
+            to="/komtek/tandatangan"
+            style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '8px 16px', background: '#fff', border: '1px solid #e5e7eb', borderRadius: '8px', cursor: 'pointer', fontSize: '14px', color: '#374151', transition: 'all 0.2s', textDecoration: 'none' }}
             onMouseEnter={(e) => { e.currentTarget.style.background = '#f9fafb' }}
             onMouseLeave={(e) => { e.currentTarget.style.background = '#fff' }}
           >
             <FontAwesomeIcon icon={faArrowLeft} style={{ fontSize: '14px' }} />
             Kembali
-          </button>
+          </Link>
         </div>
 
         {isLoading ? (

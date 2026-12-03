@@ -83,7 +83,7 @@ export default function MukPage() {
             <ActionButton variant="secondary" onClick={() => navigate(-1)}>
               Kembali
             </ActionButton>
-            <ActionButton variant="primary" onClick={() => navigate(`/asesi/praasesmen/${idIzin}/mapa01`)}>
+            <ActionButton variant="primary" to={`/asesi/praasesmen/${idIzin}/mapa01`}>
               Mulai
             </ActionButton>
           </div>

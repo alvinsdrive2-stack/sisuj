@@ -1,4 +1,5 @@
 import * as React from "react"
+import { Link } from "react-router-dom"
 import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "@/lib/utils"
 
@@ -35,13 +36,29 @@ export interface ButtonProps
   extends React.ButtonHTMLAttributes<HTMLButtonElement>,
     VariantProps<typeof buttonVariants> {
   asChild?: boolean
+  /** Renders an <a href> via react-router Link so right-click / Ctrl+click opens a new tab. */
+  to?: string
 }
 
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant, size, ...props }, ref) => {
+  ({ className, variant, size, to, ...props }, ref) => {
+    const classes = cn(buttonVariants({ variant, size, className }))
+    if (to !== undefined) {
+      const { children, ...rest } = props
+      return (
+        <Link
+          to={to}
+          ref={ref as unknown as React.Ref<HTMLAnchorElement>}
+          className={classes}
+          {...(rest as unknown as React.AnchorHTMLAttributes<HTMLAnchorElement>)}
+        >
+          {children}
+        </Link>
+      )
+    }
     return (
       <button
-        className={cn(buttonVariants({ variant, size, className }))}
+        className={classes}
         ref={ref}
         {...props}
       />

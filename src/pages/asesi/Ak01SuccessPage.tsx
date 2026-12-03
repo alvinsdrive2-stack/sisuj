@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react"
-import { useNavigate, useLocation } from "react-router-dom"
+import { useNavigate, useLocation, Link } from "react-router-dom"
 import ModularAsesiLayout from "@/components/ModularAsesiLayout"
 import { useAuth } from "@/contexts/auth-context"
 import { RoleId } from "@/lib/rbac-config"
@@ -57,7 +57,7 @@ export default function Ak01SuccessPage() {
       <div style={{ borderBottom: '1px solid #000', background: '#fff' }}>
         <div style={{ padding: '12px 16px', width: '100%', margin: '0 auto' }}>
           <div style={{ display: 'flex', gap: '8px', fontSize: '13px', color: '#666' }}>
-            <span style={{ cursor: 'pointer', textDecoration: 'underline' }} onClick={() => navigate("/asesi/dashboard")}>Dashboard</span>
+            <Link to="/asesi/dashboard" style={{ cursor: 'pointer', textDecoration: 'underline', color: 'inherit' }}>Dashboard</Link>
             <span>/</span>
             <span>{isPerjanjianFlow ? 'Perjanjian Asesmen' : 'Pra-Asesmen'}</span>
             <span>/</span>

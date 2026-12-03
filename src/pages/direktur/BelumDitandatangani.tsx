@@ -8,11 +8,9 @@ import { SimpleSpinner } from "@/components/ui/loading-spinner"
 import { Pagination } from "@/components/ui/Pagination"
 import { getUniqueSkemaNames } from "@/lib/kegiatan-service"
 import { jenisKelasLabel } from "@/lib/utils"
-import { useNavigate } from "react-router-dom"
 import { buildDokumenStatus } from "@/lib/direktur-dokumen-status"
 
 export default function BelumDitandatangani() {
-  const navigate = useNavigate()
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState<JadwalStatusFilterValue>('all')
@@ -112,7 +110,7 @@ export default function BelumDitandatangani() {
                 ]}
                 dokumenStatus={buildDokumenStatus(statusMap[doc.jadwal_id])}
                 cardClassName="bg-amber-50/40"
-                onClick={() => navigate(`/direktur/belum-ditandatangani/${doc.jadwal_id}`)}
+                to={`/direktur/belum-ditandatangani/${doc.jadwal_id}`}
               />
             ))}
           </div>

@@ -745,7 +745,7 @@ export default function Ia05Page() {
             {isAsesi && (
               <>
                 {isAsesor && (
-                <ActionButton variant="secondary" onClick={() => navigate(`/asesi/asesmen/${id}/ia04b`)}>
+                <ActionButton variant="secondary" to={`/asesi/asesmen/${id}/ia04b`}>
                   Kembali
                 </ActionButton>
                 )}

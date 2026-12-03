@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react"
-import { useParams, useNavigate } from "react-router-dom"
+import { useParams } from "react-router-dom"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -29,7 +29,6 @@ interface KomtekFiles {
 
 export default function DaftarAsesiSudahPage() {
   const { jadwalId } = useParams<{ jadwalId: string }>()
-  const navigate = useNavigate()
   const { asesiList, isLoading: asesiLoading, error } = useListAsesi(jadwalId || "")
   const [kegiatan, setKegiatan] = useState<KegiatanAsesor | null>(null)
   const [_kegiatanLoading, setKegiatanLoading] = useState(true)
@@ -191,7 +190,7 @@ export default function DaftarAsesiSudahPage() {
         <Button
           variant="ghost"
           size="icon"
-          onClick={() => navigate("/komtek/sudah-ditandatangani")}
+          to="/komtek/sudah-ditandatangani"
           className="hover:bg-primary/10"
         >
           <ArrowLeft className="w-5 h-5" />

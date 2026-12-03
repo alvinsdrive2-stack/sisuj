@@ -712,7 +712,7 @@ export default function Ia04bPage() {
           {/* Buttons */}
           <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end' }}>
             {isAsesor && (
-            <ActionButton variant="secondary" onClick={() => navigate(`/asesi/asesmen/${id}/upload-tugas`)}>
+            <ActionButton variant="secondary" to={`/asesi/asesmen/${id}/upload-tugas`}>
               Kembali
             </ActionButton>
             )}

@@ -1,5 +1,4 @@
 import { useState } from "react"
-import { useNavigate } from "react-router-dom"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { History, FileText, Calendar, User, Clock, Search, CheckCircle2 } from "lucide-react"
@@ -13,7 +12,6 @@ import { jenisKelasLabel } from "@/lib/utils"
 import { StatusUjiBadge } from "@/components/komtek/StatusUjiBadge"
 
 export default function RiwayatKomtek() {
-  const navigate = useNavigate()
   const [page, setPage] = useState(1)
   const [perPage, setPerPage] = useState(10)
   const [search, setSearch] = useState('')
@@ -87,7 +85,7 @@ export default function RiwayatKomtek() {
                     <StatusUjiBadge key="uji" status={doc.status_uji} />,
                     <Badge key="arsip" className="bg-slate-100 text-slate-700">Riwayat</Badge>,
                   ]}
-                  onClick={() => navigate(`/komtek/belum-ditandatangani/${doc.jadwal_id}`)}
+                  to={`/komtek/belum-ditandatangani/${doc.jadwal_id}`}
                 />
               ))}
             </div>

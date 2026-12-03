@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from "react"
-import { useNavigate } from "react-router-dom"
+import { Link } from "react-router-dom"
 import { Card, CardContent } from "@/components/ui/card"
 import { API_BASE_URL } from "@/config/api"
 import { Search, X } from "lucide-react"
@@ -13,7 +13,6 @@ interface Jabatan {
 const ITEMS_PER_PAGE = 20
 
 export default function PreviewIndexPage() {
-  const navigate = useNavigate()
   const [jabatanList, setJabatanList] = useState<Jabatan[]>([])
   const [search, setSearch] = useState("")
   const [loading, setLoading] = useState(true)
@@ -112,15 +111,15 @@ export default function PreviewIndexPage() {
           <Card>
             <CardContent className="p-0">
               {paginated.map((j, i) => (
-                <button
+                <Link
                   key={j.id_jabatan_kerja}
-                  onClick={() => navigate(`${basePath}/preview/${j.id_jabatan_kerja}/apl01`)}
-                  className={`w-full text-left px-4 py-3 text-sm hover:bg-primary/5 border-b border-slate-100 last:border-0 text-slate-700 transition-colors ${
+                  to={`${basePath}/preview/${j.id_jabatan_kerja}/apl01`}
+                  className={`block w-full text-left px-4 py-3 text-sm hover:bg-primary/5 border-b border-slate-100 last:border-0 text-slate-700 transition-colors ${
                     i % 2 === 0 ? "bg-white" : "bg-slate-50/50"
                   }`}
                 >
                   {j.jabatan_kerja}
-                </button>
+                </Link>
               ))}
             </CardContent>
           </Card>

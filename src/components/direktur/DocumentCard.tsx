@@ -1,5 +1,6 @@
 import { LucideIcon } from "lucide-react"
 import { ReactNode } from "react"
+import { Link } from "react-router-dom"
 
 interface DocumentInfo {
   icon: LucideIcon
@@ -26,6 +27,8 @@ interface DocumentCardProps {
   cardClassName?: string
   cornerElement?: ReactNode
   onClick?: () => void
+  /** Renders the card as an <a href> so right-click / Ctrl+click opens a new tab. */
+  to?: string
 }
 
 export function DocumentCard({
@@ -38,13 +41,13 @@ export function DocumentCard({
   dokumenStatus,
   cardClassName = "",
   cornerElement,
-  onClick
+  onClick,
+  to
 }: DocumentCardProps) {
-  return (
-    <div
-      onClick={onClick}
-      className={`relative p-5 border border-slate-200 rounded-lg transition-all ${onClick ? 'cursor-pointer hover:border-primary hover:shadow-md' : ''} ${cardClassName}`}
-    >
+  const interactionClass = onClick || to ? 'cursor-pointer hover:border-primary hover:shadow-md' : ''
+  const cardClass = `relative block p-5 border border-slate-200 rounded-lg transition-all ${interactionClass} ${cardClassName}`
+  const cardContent = (
+    <>
       {cornerElement && (
         <div className="absolute top-3 right-3 z-10">{cornerElement}</div>
       )}
@@ -111,6 +114,16 @@ export function DocumentCard({
           {actions}
         </div>
       )}
+    </>
+  )
+
+  if (to !== undefined) {
+    return <Link to={to} className={cardClass}>{cardContent}</Link>
+  }
+
+  return (
+    <div onClick={onClick} className={cardClass}>
+      {cardContent}
     </div>
   )
 }

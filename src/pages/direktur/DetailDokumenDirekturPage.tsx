@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react"
-import { useParams, useNavigate, useLocation } from "react-router-dom"
+import { useParams, useLocation } from "react-router-dom"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -59,7 +59,6 @@ const DOKUMEN_DIREKTUR_CONFIG: Array<{ key: DokumenKey; label: string; approveEn
 
 export default function DetailDokumenDirekturPage() {
   const { id } = useParams<{ id: string }>()
-  const navigate = useNavigate()
   const location = useLocation()
   const isSudah = location.pathname.includes('/sudah-ditandatangani/')
   const backPath = isSudah ? '/direktur/sudah-ditandatangani' : '/direktur/belum-ditandatangani'
@@ -302,7 +301,7 @@ export default function DetailDokumenDirekturPage() {
           <Button
             variant="ghost"
             size="icon"
-            onClick={() => navigate(backPath)}
+            to={backPath}
             className="hover:bg-primary/10"
           >
             <ArrowLeft className="w-5 h-5" />

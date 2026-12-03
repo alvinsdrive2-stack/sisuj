@@ -7,12 +7,10 @@ import { Pagination } from "@/components/ui/Pagination"
 import { useKegiatanDirektur, useDirekturDokumenStatus } from "@/hooks/useKegiatan"
 import { getUniqueSkemaNames } from "@/lib/kegiatan-service"
 import { jenisKelasLabel } from "@/lib/utils"
-import { useNavigate } from "react-router-dom"
 import { useState, useMemo } from "react"
 import { buildDokumenStatus } from "@/lib/direktur-dokumen-status"
 
 export default function TandatanganDirektur() {
-  const navigate = useNavigate()
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState<JadwalStatusFilterValue>('all')
@@ -102,7 +100,7 @@ export default function TandatanganDirektur() {
                     </Badge>
                   ]}
                   dokumenStatus={buildDokumenStatus(statusMap[doc.jadwal_id])}
-                  onClick={() => navigate(`/direktur/belum-ditandatangani/${doc.jadwal_id}`)}
+                  to={`/direktur/belum-ditandatangani/${doc.jadwal_id}`}
                 />
               ))}
             </div>

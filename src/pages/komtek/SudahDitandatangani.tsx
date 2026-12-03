@@ -1,5 +1,4 @@
 import { useState } from "react"
-import { useNavigate } from "react-router-dom"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -16,7 +15,6 @@ import { KetuaKomtekIcon } from "@/components/komtek/KetuaKomtekIcon"
 import { StatusUjiBadge } from "@/components/komtek/StatusUjiBadge"
 
 export default function SudahDitandatangani() {
-  const navigate = useNavigate()
   const [page, setPage] = useState(1)
   const [perPage, setPerPage] = useState(10)
   const [search, setSearch] = useState('')
@@ -114,7 +112,7 @@ export default function SudahDitandatangani() {
                       <StatusUjiBadge key="uji" status={doc.status_uji} />,
                     ]}
                     cornerElement={isKetua ? <KetuaKomtekIcon signed={!!progress?.my_ttd_signed} /> : undefined}
-                    onClick={() => navigate(`/komtek/sudah-ditandatangani/${doc.jadwal_id}`)}
+                    to={`/komtek/sudah-ditandatangani/${doc.jadwal_id}`}
                   />
                 )
               })}
