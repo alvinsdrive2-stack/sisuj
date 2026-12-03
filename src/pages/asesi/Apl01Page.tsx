@@ -20,6 +20,7 @@ import { resolvePraasesmenIzin, clearUuidSession } from "@/lib/praasesmen-sessio
 import { useSigningState, BarcodeState } from "@/hooks/useSigningState"
 import { FullPageLoader } from "@/components/ui/loading-spinner"
 import { BRANDING } from "@/config/branding"
+import PengalamanKerjaPanel, { type PengalamanKerjaItem } from "@/components/PengalamanKerjaPanel"
 
 interface DataPribadi {
   nama: string
@@ -106,6 +107,11 @@ interface ApiResponse {
     }>
     is_diterima?: boolean
     ref_kerja?: boolean
+    /**
+     * Daftar surat keterangan kerja (proyeks) untuk panel referensi di samping
+     * formulir. Bukan bagian dokumen APL-01 — hanya tampilan bantu.
+     */
+    proyeks?: PengalamanKerjaItem[]
     catatan?: string | null
     barcodes?: {
       asesi: BarcodeInfo
@@ -114,16 +120,93 @@ interface ApiResponse {
   }
 }
 
-function Apl01Layout({ isUuidFlow, idIzin, tahap, children }: { isUuidFlow: boolean; idIzin?: string; tahap?: number; children: React.ReactNode }) {
-  return isUuidFlow ? (
-    <div style={{ padding: '30px 16px', maxWidth: '860px', margin: '0 auto' }}>
-      <UuidStepIndicator currentStep={2} isVerifikasiPage={false} />
-      <div style={{ background: '#fff', boxShadow: '0 2px 12px rgba(0,0,0,0.12)', padding: '32px 40px', marginTop: '24px', borderRadius: '2px' }}>
+/**
+ * true kalau lebar viewport >= min. Dipakai untuk memutuskan panel referensi
+ * ditampilkan menempel (rail kanan) atau sebagai drawer melayang.
+ */
+function useMinWidth(min: number) {
+  const [matches, setMatches] = useState(() =>
+    typeof window === "undefined" ? false : window.innerWidth >= min
+  )
+
+  useEffect(() => {
+    if (typeof window === "undefined") return
+    const mq = window.matchMedia(`(min-width: ${min}px)`)
+    const onChange = () => setMatches(mq.matches)
+    onChange()
+    mq.addEventListener("change", onChange)
+    return () => mq.removeEventListener("change", onChange)
+  }, [min])
+
+  return matches
+}
+
+/** Lebar minimum supaya kolom kanan cukup untuk rail 330px di samping kartu 860px. */
+const RAIL_MIN_VIEWPORT = 1600
+
+function Apl01Layout({
+  isUuidFlow,
+  idIzin,
+  tahap,
+  renderSidePanel,
+  children,
+}: {
+  isUuidFlow: boolean
+  idIzin?: string
+  tahap?: number
+  renderSidePanel?: (overlay: boolean) => React.ReactNode
+  children: React.ReactNode
+}) {
+  const railDocked = useMinWidth(RAIL_MIN_VIEWPORT)
+  const sidePanel = renderSidePanel?.(false)
+
+  if (!isUuidFlow) {
+    return (
+      <AsesiLayout currentStep={2} idIzin={idIzin} tahap={tahap} showVerifikasiTukAjj={false} extraSidePanel={sidePanel}>
         {children}
+      </AsesiLayout>
+    )
+  }
+
+  const docked = railDocked && !!sidePanel
+
+  return (
+    <>
+      <div
+        style={{
+          padding: '30px 16px',
+          maxWidth: '1600px',
+          margin: '0 auto',
+          display: docked ? 'grid' : 'block',
+          gridTemplateColumns: docked ? 'minmax(0, 1fr) minmax(0, 860px) minmax(0, 1fr)' : undefined,
+          columnGap: docked ? '20px' : undefined,
+          alignItems: 'start',
+        }}
+      >
+        {/*
+          Pengisi kolom kiri. Tanpa ini, dua anak grid (formulir + panel) jatuh ke
+          kolom 1 dan 2, sehingga formulir terhimpit ke gutter 1fr dan kolom 860px
+          yang seharusnya untuk formulir malah kosong di sebelah kanan.
+        */}
+        {docked && <div aria-hidden="true" />}
+
+        <div style={{ maxWidth: '860px', margin: docked ? 0 : '0 auto', minWidth: 0 }}>
+          <UuidStepIndicator currentStep={2} isVerifikasiPage={false} />
+          <div style={{ background: '#fff', boxShadow: '0 2px 12px rgba(0,0,0,0.12)', padding: '32px 40px', marginTop: '24px', borderRadius: '2px' }}>
+            {children}
+          </div>
+        </div>
+
+        {docked && (
+          <div style={{ position: 'sticky', top: '100px', justifySelf: 'start', width: '330px', minWidth: 0 }}>
+            {sidePanel}
+          </div>
+        )}
       </div>
-    </div>
-  ) : (
-    <AsesiLayout currentStep={2} idIzin={idIzin} tahap={tahap} showVerifikasiTukAjj={false}>{children}</AsesiLayout>
+
+      {/* Layar sempit: panel jadi drawer melayang, formulir tetap di tengah */}
+      {!railDocked && renderSidePanel?.(true)}
+    </>
   )
 }
 
@@ -157,6 +240,7 @@ export default function Apl01Page() {
   const [catatan, setCatatan] = useState<string | null>(null)
   const [isDiterima, setIsDiterima] = useState<boolean | undefined>(undefined)
   const [refKerja, setRefKerja] = useState<boolean>(false)
+  const [pengalaman, setPengalaman] = useState<PengalamanKerjaItem[]>([])
   const [barcodes, setBarcodes] = useState<{ asesi: BarcodeInfo; admin: BarcodeInfo } | null>(null)
   const [dokumenAsesi, setDokumenAsesi] = useState<Record<string, string>>({})
   const [isDataLoading, setIsDataLoading] = useState(true)
@@ -237,6 +321,9 @@ export default function Apl01Page() {
           }
           if (result.data.ref_kerja !== undefined) {
             setRefKerja(result.data.ref_kerja)
+          }
+          if (Array.isArray(result.data.proyeks)) {
+            setPengalaman(result.data.proyeks)
           }
           if (result.data.barcodes) {
             setBarcodes(result.data.barcodes)
@@ -462,7 +549,12 @@ export default function Apl01Page() {
 
       {!isUuidFlow && <AsesmenBreadcrumb currentPage="APL 01" />}
 
-      <Apl01Layout isUuidFlow={isUuidFlow} idIzin={idIzin} tahap={tahap}>
+      <Apl01Layout
+        isUuidFlow={isUuidFlow}
+        idIzin={idIzin}
+        tahap={tahap}
+        renderSidePanel={(overlay) => <PengalamanKerjaPanel items={pengalaman} overlay={overlay} />}
+      >
             {/* Title */}
             <div style={{ marginBottom: '20px' }}>
               <h2 style={{ fontSize: '16px', fontWeight: 'bold', color: '#000', marginBottom: '4px', textTransform: 'uppercase' }}>FR. APL.01 - FORMULIR APL 01</h2>
