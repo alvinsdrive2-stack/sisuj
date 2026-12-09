@@ -25,7 +25,7 @@ interface FotoKegiatanModalProps {
   onSuccess: () => void
 }
 
-const ACCEPT = "image/jpeg,image/jpg,image/png,image/webp,.pdf"
+const ACCEPT = "image/jpeg,image/jpg,image/png,image/webp"
 
 export function FotoKegiatanModal({
   isOpen,
@@ -63,7 +63,14 @@ export function FotoKegiatanModal({
     { label: `Absen Selesai — ${phaseLabel}`, url: absenAkhirUrl },
   ]
 
+  const FOTO_MAX_MB = 10
+  const ABSEN_MAX_MB = 2
+
   const handlePick = (picked: File) => {
+    if (picked.size > FOTO_MAX_MB * 1024 * 1024) {
+      toast(`Ukuran foto maksimal ${FOTO_MAX_MB}MB`, "error")
+      return
+    }
     setFile(picked)
     const reader = new FileReader()
     reader.onload = () => setPreview(reader.result as string)
@@ -113,8 +120,12 @@ export function FotoKegiatanModal({
       }
 
       if (!res.ok) {
-        const err = await res.json().catch(() => ({ message: 'Gagal upload foto kegiatan' }))
-        throw new Error(err.message || 'Gagal upload foto kegiatan')
+        const err = await res.json().catch(() => null) as { message?: string; errors?: Record<string, string[]> } | null
+        const firstValidation = err?.errors ? Object.values(err.errors)[0]?.[0] : undefined
+        if (res.status === 422) {
+          throw new Error(firstValidation || 'Foto ditolak server. Pastikan JPG/PNG/WebP maksimal 10MB.')
+        }
+        throw new Error(err?.message || 'Gagal upload foto kegiatan')
       }
 
       toast('Foto kegiatan berhasil disimpan!', 'success')
@@ -128,6 +139,10 @@ export function FotoKegiatanModal({
   }
 
   const handleAbsenUpload = async (kind: 'awal' | 'akhir', picked: File) => {
+    if (picked.size > ABSEN_MAX_MB * 1024 * 1024) {
+      toast(`Ukuran foto absen maksimal ${ABSEN_MAX_MB}MB`, "error")
+      return
+    }
     setUploadingSlot(kind)
     try {
       const formData = new FormData()
@@ -143,10 +158,11 @@ export function FotoKegiatanModal({
         return
       }
 
-      const result = await res.json().catch(() => ({ message: 'Gagal menyimpan foto absen' }))
+      const result = await res.json().catch(() => null) as { message?: string; errors?: Record<string, string[]> } | null
 
       if (!res.ok) {
-        throw new Error(result.message || 'Gagal menyimpan foto absen')
+        const firstValidation = result?.errors ? Object.values(result.errors)[0]?.[0] : undefined
+        throw new Error(firstValidation || result?.message || 'Gagal menyimpan foto absen')
       }
 
       toast(`Foto ${kind === 'awal' ? 'absen masuk' : 'absen selesai'} berhasil disimpan!`, 'success')
@@ -306,7 +322,7 @@ export function FotoKegiatanModal({
 
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '12px', gap: '10px' }}>
             <span style={{ fontSize: '11px', color: '#6b7280', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-              {file ? file.name : existingUrl ? 'Foto sudah tersimpan' : 'Belum dipilih'}
+              {file ? `${file.name} (${(file.size / 1024 / 1024).toFixed(1)}MB)` : existingUrl ? 'Foto sudah tersimpan' : 'Belum dipilih'}
             </span>
             <label
               style={{
@@ -427,7 +443,7 @@ export function FotoKegiatanModal({
           <div style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', marginTop: '16px', padding: '10px 12px', background: '#fef3c7', borderRadius: '8px' }}>
             <AlertCircle style={{ width: '14px', height: '14px', color: '#d97706', marginTop: '2px', flexShrink: 0 }} />
             <p style={{ fontSize: '11px', color: '#92400e', margin: 0 }}>
-              Drag &amp; drop atau klik untuk pilih. Maksimal 10MB per foto (JPG/PNG/WebP).
+              Drag &amp; drop atau klik untuk pilih. Foto kegiatan maksimal 10MB, foto absen maksimal 2MB (JPG/PNG/WebP).
             </p>
           </div>
         </div>
