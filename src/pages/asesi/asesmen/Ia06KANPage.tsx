@@ -406,7 +406,7 @@ export default function Ia06KANPage() {
             )}
             {soalList.map((soal, idx) => (
               <tr key={soal.id}>
-                <td style={{ ...td, textAlign: 'center', fontWeight: 'bold', backgroundColor: '#d58a94' }}>
+                <td style={{ ...td, textAlign: 'center', fontWeight: 'bold', backgroundColor: BRANDING.primaryLight }}>
                   {soal.unit_kode && <>{soal.unit_kode}<br /></>}
                   {soal.kuk_kode || ''}
                 </td>
@@ -446,8 +446,8 @@ export default function Ia06KANPage() {
             </tr>
             {soalList.map((soal, idx) => (
               <tr key={soal.id}>
-                <Td style={{ textAlign: 'center', backgroundColor: '#d58a94', width: '15%' }}>{idx + 1}</Td>
-                <Td style={{ width: '5%', textAlign: 'center', backgroundColor: '#d58a94' }}>{idx + 1}</Td>
+                <Td style={{ textAlign: 'center', backgroundColor: BRANDING.primaryLight, width: '15%' }}>{idx + 1}</Td>
+                <Td style={{ width: '5%', textAlign: 'center', backgroundColor: BRANDING.primaryLight }}>{idx + 1}</Td>
                 <td style={{ ...td, textAlign: 'left' }}>
                   {isAsesi && (
                     <textarea

@@ -25,6 +25,14 @@ function hexToHsl(hex: string): string {
   return `${Math.round(h * 360)} ${Math.round(s * 100)}% ${Math.round(l * 100)}%`
 }
 
+function tint(hex: string, whiteRatio: number): string {
+  const clean = hex.replace('#', '')
+  const full = clean.length === 3 ? clean.split('').map(c => c + c).join('') : clean
+  const to = (i: number) => parseInt(full.substring(i, i + 2), 16)
+  const mix = (channel: number) => Math.round(channel + (255 - channel) * whiteRatio)
+  return `#${[to(0), to(2), to(4)].map(c => mix(c).toString(16).padStart(2, '0')).join('')}`
+}
+
 export const BRANDING = {
   name: import.meta.env.VITE_LSP_NAME || 'LSP Gatensi Karya Konstruksi',
   short: import.meta.env.VITE_LSP_SHORT || 'LSP Gatensi',
@@ -41,4 +49,7 @@ export const BRANDING = {
   // Warna primer — hex buat JS inline style, hsl buat CSS variable
   primaryColor: import.meta.env.VITE_LSP_PRIMARY_COLOR || '#c40000',
   get primaryHsl() { return hexToHsl(this.primaryColor) },
+  // Tint muda turunan primary — pengganti literal #d58a94/#c28ea0 di dokumen
+  get primaryLight() { return tint(this.primaryColor, 0.55) },
+  get primaryLighter() { return tint(this.primaryColor, 0.72) },
 }

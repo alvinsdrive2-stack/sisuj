@@ -460,7 +460,7 @@ export default function Ia05Page() {
               <React.Fragment key={soal.id}>
                 <tr>
                   <td className="kuk" style={{
-                    background: isQuestionAnswered(soal.id) ? '#d58a94' : '#d58a94',
+                    background: isQuestionAnswered(soal.id) ? BRANDING.primaryLight : BRANDING.primaryLight,
                     color: isQuestionAnswered(soal.id) ? '#000' : '#000',
                     width: '160px',
                     textAlign: 'center',
@@ -556,10 +556,10 @@ export default function Ia05Page() {
                   <th colSpan={2} style={{ background: BRANDING.primaryColor, color: 'white', fontWeight: 'bold', textAlign: 'center', border: '1px solid #000', padding: '5px' }}>Rekomendasi</th>
                 </tr>
                 <tr>
-                  <th style={{ background: '#c28ea0', fontWeight: 'bold', textAlign: 'center', border: '1px solid #000', padding: '5px' }}>No.</th>
-                  <th style={{ background: '#c28ea0', fontWeight: 'bold', textAlign: 'center', border: '1px solid #000', padding: '5px' }}>Jawaban</th>
-                  <th style={{ background: '#c28ea0', fontWeight: 'bold', textAlign: 'center', border: '1px solid #000', padding: '5px' }}>K</th>
-                  <th style={{ background: '#c28ea0', fontWeight: 'bold', textAlign: 'center', border: '1px solid #000', padding: '5px' }}>BK</th>
+                  <th style={{ background: BRANDING.primaryLighter, fontWeight: 'bold', textAlign: 'center', border: '1px solid #000', padding: '5px' }}>No.</th>
+                  <th style={{ background: BRANDING.primaryLighter, fontWeight: 'bold', textAlign: 'center', border: '1px solid #000', padding: '5px' }}>Jawaban</th>
+                  <th style={{ background: BRANDING.primaryLighter, fontWeight: 'bold', textAlign: 'center', border: '1px solid #000', padding: '5px' }}>K</th>
+                  <th style={{ background: BRANDING.primaryLighter, fontWeight: 'bold', textAlign: 'center', border: '1px solid #000', padding: '5px' }}>BK</th>
                 </tr>
 
                 {ia05Data?.soal.map((soal) => {
@@ -610,7 +610,7 @@ export default function Ia05Page() {
               <tr style={{ background: BRANDING.primaryColor, color: '#fff', fontWeight: 'bold', textAlign: 'center' }}>
                 <th colSpan={2} style={{ border: '1px solid #000', padding: '6px' }}>Lembar Jawaban</th>
               </tr>
-              <tr style={{ background: '#c28ea0', fontWeight: 'bold', textAlign: 'center' }}>
+              <tr style={{ background: BRANDING.primaryLighter, fontWeight: 'bold', textAlign: 'center' }}>
                 <th style={{ width: '10%', border: '1px solid #000', padding: '6px' }}>No.</th>
                 <th style={{ width: '90%', border: '1px solid #000', padding: '6px' }}>Jawaban</th>
               </tr>

@@ -331,7 +331,7 @@ export default function SurveiPage() {
           </p>
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px', background: '#fff', border: '2px solid #000' }}>
             <thead>
-              <tr style={{ background: '#d10000', color: '#fff', fontWeight: 'bold', textAlign: 'center' }}>
+              <tr style={{ background: BRANDING.primaryColor, color: '#fff', fontWeight: 'bold', textAlign: 'center' }}>
                 <th style={{ width: '100px', border: '1px solid #000', padding: '6px' }}>Skor</th>
                 <th style={{ border: '1px solid #000', padding: '6px' }}>Keterangan</th>
               </tr>
@@ -353,12 +353,12 @@ export default function SurveiPage() {
           </h2>
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px', background: '#fff', border: '2px solid #000' }}>
             <thead>
-              <tr style={{ background: '#d10000', color: '#fff', fontWeight: 'bold', textAlign: 'center' }}>
+              <tr style={{ background: BRANDING.primaryColor, color: '#fff', fontWeight: 'bold', textAlign: 'center' }}>
                 <th rowSpan={2} style={{ width: '50px', border: '1px solid #000', padding: '6px' }}>No.</th>
                 <th rowSpan={2} style={{ border: '1px solid #000', padding: '6px' }}>Aspek Penilaian</th>
                 <th colSpan={5} style={{ border: '1px solid #000', padding: '6px' }}>Skor</th>
               </tr>
-              <tr style={{ background: '#d10000', color: '#fff', fontWeight: 'bold', textAlign: 'center' }}>
+              <tr style={{ background: BRANDING.primaryColor, color: '#fff', fontWeight: 'bold', textAlign: 'center' }}>
                 <th style={{ width: '50px', border: '1px solid #000', padding: '6px' }}>1</th>
                 <th style={{ width: '50px', border: '1px solid #000', padding: '6px' }}>2</th>
                 <th style={{ width: '50px', border: '1px solid #000', padding: '6px' }}>3</th>

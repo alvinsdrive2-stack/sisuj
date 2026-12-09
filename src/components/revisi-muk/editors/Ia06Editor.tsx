@@ -192,7 +192,7 @@ export function Ia06Editor({ idIzin, onSaved, dokumenHeader, kan }: MukEditorPro
         </tr>
         {soalList.map((soal, idx) => (
           <tr key={soal.id}>
-            <td style={{ ...kanTd, textAlign: 'center', fontWeight: 'bold', backgroundColor: '#d58a94' }}>
+            <td style={{ ...kanTd, textAlign: 'center', fontWeight: 'bold', backgroundColor: BRANDING.primaryLight }}>
               {soal.unit_kode && <>{soal.unit_kode}<br /></>}
               {soal.kuk_kode || ''}
             </td>
@@ -369,8 +369,8 @@ export function Ia06Editor({ idIzin, onSaved, dokumenHeader, kan }: MukEditorPro
             </tr>
             {soalList.map((soal, idx) => (
               <tr key={soal.id}>
-                <td style={{ ...kanTd, textAlign: 'center', backgroundColor: '#d58a94', width: '15%' }}>{idx + 1}</td>
-                <td style={{ ...kanTd, width: '5%', textAlign: 'center', backgroundColor: '#d58a94' }}>{idx + 1}</td>
+                <td style={{ ...kanTd, textAlign: 'center', backgroundColor: BRANDING.primaryLight, width: '15%' }}>{idx + 1}</td>
+                <td style={{ ...kanTd, width: '5%', textAlign: 'center', backgroundColor: BRANDING.primaryLight }}>{idx + 1}</td>
                 <td style={{ ...kanTd, textAlign: 'left' }}>
                   {jawaban[soal.id] ? (
                     <div style={{ marginTop: '4px', padding: '4px', border: '1px dashed #999', background: '#f9f9f9' }}>
@@ -531,8 +531,8 @@ export function Ia06Editor({ idIzin, onSaved, dokumenHeader, kan }: MukEditorPro
           </tr>
           {soalList.map((soal, idx) => (
             <tr key={soal.id}>
-              <td style={{ ...kanTd, textAlign: 'center', backgroundColor: '#d58a94', width: '15%' }}>{idx + 1}</td>
-              <td style={{ ...kanTd, width: '5%', textAlign: 'center', backgroundColor: '#d58a94' }}>{idx + 1}</td>
+              <td style={{ ...kanTd, textAlign: 'center', backgroundColor: BRANDING.primaryLight, width: '15%' }}>{idx + 1}</td>
+              <td style={{ ...kanTd, width: '5%', textAlign: 'center', backgroundColor: BRANDING.primaryLight }}>{idx + 1}</td>
               <td style={{ ...kanTd, textAlign: 'left' }}>
                 <textarea
                   style={{ width: '100%', border: '1px solid #000', padding: '4px', marginTop: '4px', minHeight: '60px', fontSize: '11pt' }}

@@ -297,7 +297,7 @@ export function Ia05Editor({ idIzin, onSaved, dokumenHeader, kan }: MukEditorPro
               ))
               return [
                 <tr key={soal.id}>
-                  <td style={{ ...kanTd, textAlign: 'center', fontWeight: 'bold', backgroundColor: '#d58a94' }}>
+                  <td style={{ ...kanTd, textAlign: 'center', fontWeight: 'bold', backgroundColor: BRANDING.primaryLight }}>
                     {kodeOf(soal.unit)}<br />{kodeOf(soal.kuk) || ''}
                   </td>
                   <td style={{ ...kanTd, width: '40px', textAlign: 'center' }}>{soal.no}.</td>
@@ -325,7 +325,7 @@ export function Ia05Editor({ idIzin, onSaved, dokumenHeader, kan }: MukEditorPro
               <td colSpan={2} style={kanTd}>Lembar Jawaban</td>
               <td colSpan={2} style={kanTd}>Rekomendasi</td>
             </tr>
-            <tr style={{ backgroundColor: '#d58a94', fontWeight: 'bold', textAlign: 'center' }}>
+            <tr style={{ backgroundColor: BRANDING.primaryLight, fontWeight: 'bold', textAlign: 'center' }}>
               <td style={{ ...kanTd, width: '10%' }}>No</td>
               <td style={{ ...kanTd, width: '40%' }}>Jawaban</td>
               <td style={{ ...kanTd, width: '25%' }}>Benar</td>
@@ -520,7 +520,7 @@ export function Ia05Editor({ idIzin, onSaved, dokumenHeader, kan }: MukEditorPro
             <Fragment key={s.id}>
               <tr>
                 <td style={{
-                  background: '#d58a94',
+                  background: BRANDING.primaryLight,
                   color: '#000',
                   width: '160px',
                   textAlign: 'center',
@@ -567,10 +567,10 @@ export function Ia05Editor({ idIzin, onSaved, dokumenHeader, kan }: MukEditorPro
               <th colSpan={2} style={{ background: BRANDING.primaryColor, color: 'white', fontWeight: 'bold', textAlign: 'center', border: '1px solid #000', padding: '5px' }}>Rekomendasi</th>
             </tr>
             <tr>
-              <th style={{ background: '#c28ea0', fontWeight: 'bold', textAlign: 'center', border: '1px solid #000', padding: '5px' }}>No.</th>
-              <th style={{ background: '#c28ea0', fontWeight: 'bold', textAlign: 'center', border: '1px solid #000', padding: '5px' }}>Jawaban</th>
-              <th style={{ background: '#c28ea0', fontWeight: 'bold', textAlign: 'center', border: '1px solid #000', padding: '5px' }}>K</th>
-              <th style={{ background: '#c28ea0', fontWeight: 'bold', textAlign: 'center', border: '1px solid #000', padding: '5px' }}>BK</th>
+              <th style={{ background: BRANDING.primaryLighter, fontWeight: 'bold', textAlign: 'center', border: '1px solid #000', padding: '5px' }}>No.</th>
+              <th style={{ background: BRANDING.primaryLighter, fontWeight: 'bold', textAlign: 'center', border: '1px solid #000', padding: '5px' }}>Jawaban</th>
+              <th style={{ background: BRANDING.primaryLighter, fontWeight: 'bold', textAlign: 'center', border: '1px solid #000', padding: '5px' }}>K</th>
+              <th style={{ background: BRANDING.primaryLighter, fontWeight: 'bold', textAlign: 'center', border: '1px solid #000', padding: '5px' }}>BK</th>
             </tr>
             {soalList.map((soal) => {
               const isCorrect = soal.jawaban_asesi === soal.kunci_jawaban
@@ -606,7 +606,7 @@ export function Ia05Editor({ idIzin, onSaved, dokumenHeader, kan }: MukEditorPro
             <tr style={{ background: BRANDING.primaryColor, color: '#fff', fontWeight: 'bold', textAlign: 'center' }}>
               <th colSpan={2} style={{ border: '1px solid #000', padding: '6px' }}>Lembar Jawaban</th>
             </tr>
-            <tr style={{ background: '#c28ea0', fontWeight: 'bold', textAlign: 'center' }}>
+            <tr style={{ background: BRANDING.primaryLighter, fontWeight: 'bold', textAlign: 'center' }}>
               <th style={{ width: '10%', border: '1px solid #000', padding: '6px' }}>No.</th>
               <th style={{ width: '90%', border: '1px solid #000', padding: '6px' }}>Jawaban</th>
             </tr>

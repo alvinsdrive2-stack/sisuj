@@ -574,7 +574,7 @@ export default function Ak05Page() {
         </table>
 
         {!canEdit && (
-          <p style={{ fontSize: '12px', color: '#d10000', fontStyle: 'italic', marginBottom: '15px' }}>
+          <p style={{ fontSize: '12px', color: BRANDING.primaryColor, fontStyle: 'italic', marginBottom: '15px' }}>
             * Hanya Asesor 1 yang dapat mengisi form ini
           </p>
         )}

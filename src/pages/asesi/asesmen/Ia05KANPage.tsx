@@ -29,7 +29,7 @@ interface SoalKAN {
 
 const td = { border: '0.2px solid black', padding: '4px 6px' }
 const hdDok = { backgroundColor: BRANDING.primaryColor, color: '#fff' }
-const hdDokB = { backgroundColor: '#d58a94', color: '#000' }
+const hdDokB = { backgroundColor: BRANDING.primaryLight, color: '#000' }
 const panduanTitle = { backgroundColor: BRANDING.primaryColor, color: '#fff', fontWeight: 'bold' as const, padding: '4px 8px', fontSize: '11pt' }
 
 const formatter = new Intl.DateTimeFormat('id-ID', { year: 'numeric', month: 'long', day: 'numeric' })
@@ -269,7 +269,7 @@ export default function Ia05KANPage() {
               ))
               return [
                 <tr key={soal.id}>
-                  <Td style={{ textAlign: 'center', fontWeight: 'bold', backgroundColor: '#d58a94' }}>
+                  <Td style={{ textAlign: 'center', fontWeight: 'bold', backgroundColor: BRANDING.primaryLight }}>
                     {soal.unit?.kode}<br />{soal.kuk?.kode || ''}
                   </Td>
                   <Td style={{ width: '40px', textAlign: 'center' }}>{soal.no}.</Td>

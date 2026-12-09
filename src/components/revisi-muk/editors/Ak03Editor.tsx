@@ -16,7 +16,7 @@ import {
   useDocFetch,
   type MukEditorProps,
 } from './shared'
-import { DocTitle } from './bnsp'
+import { DocTitle, bnspHdRow } from './bnsp'
 
 interface SoalAPI {
   id: number
@@ -119,12 +119,12 @@ export function Ak03Editor({ idIzin, onSaved }: MukEditorProps) {
       {/* UMPAN BALIK Table */}
       <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: '15px', fontSize: '13px', background: '#fff', border: '2px solid #000' }}>
         <tbody>
-          <tr style={{ background: '#d10000', color: '#fff', fontWeight: 'bold', textAlign: 'center' }}>
+          <tr style={bnspHdRow}>
             <th rowSpan={2} style={{ width: '55%', border: '1px solid #000', padding: '6px' }}>KOMPONEN</th>
             <th colSpan={2} style={{ border: '1px solid #000', padding: '6px' }}>Hasil</th>
             <th rowSpan={2} style={{ width: '25%', border: '1px solid #000', padding: '6px' }}>Catatan/Komentar Asesi</th>
           </tr>
-          <tr style={{ background: '#d10000', color: '#fff', fontWeight: 'bold', textAlign: 'center' }}>
+          <tr style={bnspHdRow}>
             <th style={{ width: '50px', border: '1px solid #000', padding: '6px' }}>Ya</th>
             <th style={{ width: '50px', border: '1px solid #000', padding: '6px' }}>Tidak</th>
           </tr>

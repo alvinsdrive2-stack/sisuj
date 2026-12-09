@@ -8,6 +8,7 @@
  * `data.barcodes` pada response GET dokumen — tanpa tombol generate).
  */
 import type { CSSProperties, ReactNode } from 'react'
+import { BRANDING } from '@/config/branding'
 import { CustomCheckbox } from '@/components/ui/Checkbox'
 
 // ── Style dasar (identik dgn halaman asesi) ─────────────────────────────
@@ -25,9 +26,9 @@ export const bnspTable: CSSProperties = {
 /** Sel standar dokumen (border 1px, padding 6). */
 export const bnspTd: CSSProperties = { border: '1px solid #000', padding: '6px' }
 
-/** Baris header merah dokumen (bg #d10000, putih, bold, center). */
+/** Baris header merah dokumen (bg primary brand, putih, bold, center). */
 export const bnspHdRow: CSSProperties = {
-  background: '#d10000',
+  background: BRANDING.primaryColor,
   color: '#fff',
   fontWeight: 'bold',
   textAlign: 'center',
