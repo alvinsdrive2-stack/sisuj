@@ -16,6 +16,7 @@ import { useToast } from "@/contexts/ToastContext"
 import { extractErrorMessage, extractApiError } from "@/lib/error-utils"
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog"
 import { StatusUjiBadge } from "@/components/komtek/StatusUjiBadge"
+import { useRealtimeSync } from "@/hooks/useRealtimeSync"
 
 interface KomtekFiles {
   ba_komtek?: string
@@ -106,6 +107,15 @@ export default function DaftarAsesiSudahPage() {
   useEffect(() => {
     fetchKomtekFiles()
   }, [fetchKomtekFiles])
+
+  // Realtime: dokumen asesi ditandatangani → refresh daftar & status TTD diam-diam.
+  // Modal dokumen mengurus kanvasnya sendiri; di sini cukup sinkronkan daftar asesi.
+  useRealtimeSync({
+    channelName: jadwalId ? `jadwal.${jadwalId}` : '',
+    onUpdate: () => {
+      refetchAsesiList()
+    },
+  })
 
   // Register penilaian success callback so modal rekomendasi triggers refetch
   // Double-wrap: setOnPenilaianSuccess comes from useState, so passing a fn

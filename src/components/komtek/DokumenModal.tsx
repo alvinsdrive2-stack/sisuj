@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from "react"
+import { useEffect, useState, useRef, useCallback } from "react"
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome"
 import { faFile, faFileText, faChevronLeft, faChevronRight, faEye, faClose, faCheck, faTimes } from "@fortawesome/free-solid-svg-icons"
 import { SimpleSpinner } from "@/components/ui/loading-spinner"
@@ -7,6 +7,61 @@ import { RoleId } from "@/lib/rbac-config"
 import { getDocFileType as getFileType } from "@/lib/doc-file-type"
 import { API_BASE_URL } from "@/config/api"
 import { useDokumenModal } from "@/contexts/DokumenModalContext"
+import { useRealtimeSync } from "@/hooks/useRealtimeSync"
+
+// ── Cache PDF (blob) — module-level, bertahan lintas buka/tutup modal ──
+// Endpoint pdf_muk merender PDF on-the-fly dan mengirim header `no-store`,
+// jadi browser tidak pernah meng-cache. Kita fetch sekali jadi blob URL lalu
+// simpan di Map ini: pindah node / buka ulang modal tidak perlu render ulang.
+// value.sourceUrl dipakai untuk mendeteksi PDF yang sudah di-regenerate
+// (URL sama, isi berubah) → blob lama dibuang dan di-fetch ulang.
+interface PdfBlobEntry {
+  objectUrl: string
+  sourceUrl: string
+}
+const pdfBlobCache = new Map<string, PdfBlobEntry>()
+const pdfInflight = new Map<string, Promise<string | null>>()
+
+const pdfKey = (asesiId: string, docType: string) => `${asesiId}::${docType}`
+
+function invalidatePdfBlob(asesiId: string, docType: string) {
+  const key = pdfKey(asesiId, docType)
+  const entry = pdfBlobCache.get(key)
+  if (entry) {
+    try { URL.revokeObjectURL(entry.objectUrl) } catch { /* abaikan */ }
+    pdfBlobCache.delete(key)
+  }
+}
+
+async function loadPdfBlob(asesiId: string, docType: string, url: string): Promise<string | null> {
+  const key = pdfKey(asesiId, docType)
+  const cached = pdfBlobCache.get(key)
+  if (cached && cached.sourceUrl === url) return cached.objectUrl
+  if (cached) invalidatePdfBlob(asesiId, docType)
+
+  const inflight = pdfInflight.get(key)
+  if (inflight) return inflight
+
+  const promise = (async () => {
+    try {
+      // fetch publik (tanpa auth) — endpoint pdf_muk publik & CORS dibuka
+      const res = await fetch(url, { credentials: 'omit' })
+      if (!res.ok) return null
+      const blob = await res.blob()
+      if (!blob.type.includes('pdf')) return null // endpoint balas HTML error — jangan cache
+      const objectUrl = URL.createObjectURL(blob)
+      pdfBlobCache.set(key, { objectUrl, sourceUrl: url })
+      return objectUrl
+    } catch {
+      return null
+    } finally {
+      pdfInflight.delete(key)
+    }
+  })()
+
+  pdfInflight.set(key, promise)
+  return promise
+}
 
 interface DokumenResponse {
   message: string
@@ -81,6 +136,10 @@ export function DokumenModal({ isOpen, onClose, asesiId, asesiNama, jadwalId, on
   const [isPreviewHovered, setIsPreviewHovered] = useState(false)
   const [isPenetapanDone, setIsPenetapanDone] = useState(false)
   const [penetapanValue, setPenetapanValue] = useState<string | null>(null)
+  // Blob URL PDF per docType yang sudah siap → preview instan saat pindah node.
+  const [pdfUrls, setPdfUrls] = useState<Record<string, string>>({})
+  // jadwal_id dari server (fallback ke prop) — dipakai subscribe realtime.
+  const [serverJadwalId, setServerJadwalId] = useState<string>('')
 
   // Check if current user is direktur with a jadwalId
   const isDirekturMode = (() => {
@@ -127,6 +186,7 @@ export function DokumenModal({ isOpen, onClose, asesiId, asesiNama, jadwalId, on
         if (response.ok) {
           const result = await response.json()
           setDokumenResponse(result)
+          if (result?.data?.jadwal_id) setServerJadwalId(String(result.data.jadwal_id))
         }
 
         // Fetch rekomendasi status
@@ -176,8 +236,27 @@ export function DokumenModal({ isOpen, onClose, asesiId, asesiNama, jadwalId, on
       setMetode('')
       setIsPenetapanDone(false)
       setPenetapanValue(null)
+      setPdfUrls({})
+      setServerJadwalId('')
     }
   }, [isOpen])
+
+  // Fetch ulang daftar dokumen TANPA spinner — dipakai realtime & prefetch selesai.
+  const refreshDokumenSilent = useCallback(async () => {
+    if (!asesiId) return
+    try {
+      const token = localStorage.getItem("access_token")
+      const res = await fetch(`${API_BASE_URL}/dokumen/asesi/${asesiId}`, {
+        headers: { "Accept": "application/json", "Authorization": `Bearer ${token}` },
+      })
+      if (!res.ok) return
+      const result = await res.json()
+      setDokumenResponse(result)
+      if (result?.data?.jadwal_id) setServerJadwalId(String(result.data.jadwal_id))
+    } catch {
+      /* diam — data lama tetap tampil */
+    }
+  }, [asesiId])
 
   // Build document list from data object grouped by sections
   const documentList: DokumenItem[] = (() => {
@@ -239,6 +318,67 @@ export function DokumenModal({ isOpen, onClose, asesiId, asesiNama, jadwalId, on
       }
     }
   }, [selectedDoc])
+
+  // ── Prefetch PDF berurutan: dokumen aktif dulu, lalu sisanya 1..N ──
+  // Tujuan: pindah node / buka ulang modal = instan (blob sudah di memori).
+  // Berurutan (bukan paralel) supaya server tidak dihujani 14 render dompdf
+  // sekaligus. Urutan: selected dulu → sisanya mengikuti urutan daftar.
+  const urlByDocType = useRef<Record<string, string>>({})
+  useEffect(() => {
+    if (!isOpen || !asesiId) return
+    let cancelled = false
+
+    const urls: Record<string, string> = {}
+    for (const d of documentsWithUrls) if (d.url) urls[d.docType] = d.url
+    urlByDocType.current = urls
+
+    const order = [
+      ...(selectedDoc?.url ? [selectedDoc.docType] : []),
+      ...documentsWithUrls.map(d => d.docType).filter(t => t !== selectedDoc?.docType),
+    ]
+
+    ;(async () => {
+      for (const docType of order) {
+        if (cancelled) return
+        const url = urls[docType]
+        if (!url) continue
+        const objectUrl = await loadPdfBlob(asesiId, docType, url)
+        if (cancelled || !objectUrl) continue
+        setPdfUrls(prev => (prev[docType] === objectUrl ? prev : { ...prev, [docType]: objectUrl }))
+      }
+    })()
+
+    return () => { cancelled = true }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, asesiId, dokumenResponse, selectedDoc?.docType])
+
+  // ── Realtime: dokumen ditandatangani asesi/asesor → update kanvas saja ──
+  // Channel `jadwal.{jadwal_id}` dipublish backend setelah TTD/submit.
+  // Kita refetch daftar dokumen diam-diam (tanpa spinner, tanpa reset pilihan),
+  // buang cache blob dokumen yang berubah, lalu biarkan efek prefetch memuat
+  // ulang PDF itu. Node lain & posisi scroll tidak disentuh.
+  const realtimeChannel = (serverJadwalId || jadwalId) ? `jadwal.${serverJadwalId || jadwalId}` : ''
+  useRealtimeSync({
+    channelName: realtimeChannel,
+    onUpdate: (payload?: any) => {
+      // Abaikan event untuk asesi lain (channel level jadwal).
+      if (payload?.id_izin && String(payload.id_izin) !== String(asesiId)) return
+      const dok = payload?.dok ? String(payload.dok) : null
+      if (dok) {
+        invalidatePdfBlob(asesiId, dok)
+        setPdfUrls(prev => {
+          const next = { ...prev }
+          delete next[dok]
+          return next
+        })
+      } else {
+        // Tidak jelas dokumen mana — buang semua cache blob asesi ini.
+        for (const t of Object.keys(urlByDocType.current)) invalidatePdfBlob(asesiId, t)
+        setPdfUrls({})
+      }
+      refreshDokumenSilent()
+    },
+  })
 
   const goToPrevDoc = () => {
     if (!selectedDoc) return
@@ -587,49 +727,59 @@ export function DokumenModal({ isOpen, onClose, asesiId, asesiNama, jadwalId, on
                             minHeight: '50vh',
                             position: 'relative'
                           }}>
-                          {getFileType(selectedDoc.url || '') === 'pdf' ? (
-                            <object
-                              data={getPdfUrl(selectedDoc.url || '')}
-                              type="application/pdf"
-                              style={{
-                                width: '100%',
-                                height: '100%',
-                                border: 'none'
-                              }}
-                            >
-                              <p style={{ textAlign: 'center', padding: '40px', color: '#6b7280' }}>
-                                Loading preview...
-                              </p>
-                            </object>
-                          ) : ['ppt', 'pptx'].includes(getFileType(selectedDoc.url || '')) ? (
-                            <iframe
-                              src={`https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(selectedDoc.url || '')}`}
-                              title={selectedDoc.label}
-                              style={{
-                                width: '100%',
-                                height: '100%',
-                                border: 'none'
-                              }}
-                              allowFullScreen
-                            />
-                          ) : selectedDoc.url ? (
-                            <img
-                              src={selectedDoc.url}
-                              alt={selectedDoc.label}
-                              style={{
-                                width: '100%',
-                                height: '100%',
-                                objectFit: 'contain'
-                              }}
-                            />
-                          ) : (
-                            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100%', color: '#9ca3af' }}>
-                              <FontAwesomeIcon icon={faFile} style={{ fontSize: '48px', marginBottom: '16px' }} />
-                              <p style={{ fontSize: '14px', fontWeight: '500' }}>
-                                File tidak tersedia
-                              </p>
-                            </div>
-                          )}
+                          {(() => {
+                            const activeUrl = pdfUrls[selectedDoc.docType] || selectedDoc.url || ''
+                            const isPdfDoc = getFileType(selectedDoc.url || '') === 'pdf'
+                            if (isPdfDoc) {
+                              return (
+                                <object
+                                  data={getPdfUrl(activeUrl)}
+                                  type="application/pdf"
+                                  style={{
+                                    width: '100%',
+                                    height: '100%',
+                                    border: 'none'
+                                  }}
+                                >
+                                  <p style={{ textAlign: 'center', padding: '40px', color: '#6b7280' }}>
+                                    Loading preview...
+                                  </p>
+                                </object>
+                              )
+                            }
+                            if (['ppt', 'pptx'].includes(getFileType(selectedDoc.url || ''))) {
+                              return (
+                                <iframe
+                                  src={`https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(selectedDoc.url || '')}`}
+                                  title={selectedDoc.label}
+                                  style={{
+                                    width: '100%',
+                                    height: '100%',
+                                    border: 'none'
+                                  }}
+                                  allowFullScreen
+                                />
+                              )
+                            }
+                            return selectedDoc.url ? (
+                              <img
+                                src={selectedDoc.url}
+                                alt={selectedDoc.label}
+                                style={{
+                                  width: '100%',
+                                  height: '100%',
+                                  objectFit: 'contain'
+                                }}
+                              />
+                            ) : (
+                              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100%', color: '#9ca3af' }}>
+                                <FontAwesomeIcon icon={faFile} style={{ fontSize: '48px', marginBottom: '16px' }} />
+                                <p style={{ fontSize: '14px', fontWeight: '500' }}>
+                                  File tidak tersedia
+                                </p>
+                              </div>
+                            )
+                          })()}
 
                           {/* Overlay Image - disappears on hover */}
                           {(rekomendasiValue || (isDirekturMode && penetapanValue)) && !isPreviewHovered && (

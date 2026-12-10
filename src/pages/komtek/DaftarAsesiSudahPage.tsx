@@ -16,6 +16,7 @@ import { useToast } from "@/contexts/ToastContext"
 import { extractErrorMessage, extractApiError } from "@/lib/error-utils"
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog"
 import { StatusUjiBadge } from "@/components/komtek/StatusUjiBadge"
+import { useRealtimeSync } from "@/hooks/useRealtimeSync"
 
 interface KomtekFiles {
   ba_komtek?: string
@@ -29,7 +30,7 @@ interface KomtekFiles {
 
 export default function DaftarAsesiSudahPage() {
   const { jadwalId } = useParams<{ jadwalId: string }>()
-  const { asesiList, isLoading: asesiLoading, error } = useListAsesi(jadwalId || "")
+  const { asesiList, isLoading: asesiLoading, error, refetch: refetchAsesiList } = useListAsesi(jadwalId || "")
   const [kegiatan, setKegiatan] = useState<KegiatanAsesor | null>(null)
   const [_kegiatanLoading, setKegiatanLoading] = useState(true)
   const [komtekFiles, setKomtekFiles] = useState<KomtekFiles>({})
@@ -105,6 +106,15 @@ export default function DaftarAsesiSudahPage() {
     }
     fetchKomtekFiles()
   }, [jadwalId])
+
+  // Realtime: dokumen asesi ditandatangani → refresh daftar & status TTD diam-diam
+  // (tanpa spinner besar; modal dokumen mengurus kanvasnya sendiri).
+  useRealtimeSync({
+    channelName: jadwalId ? `jadwal.${jadwalId}` : '',
+    onUpdate: () => {
+      refetchAsesiList()
+    },
+  })
 
   // Fetch kegiatan detail
   useEffect(() => {
