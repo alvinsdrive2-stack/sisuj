@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef, useCallback } from "react"
+import { useEffect, useState, useRef, useCallback, useMemo } from "react"
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome"
 import { faFile, faFileText, faChevronLeft, faChevronRight, faEye, faClose, faCheck, faTimes } from "@fortawesome/free-solid-svg-icons"
 import { SimpleSpinner } from "@/components/ui/loading-spinner"
@@ -8,6 +8,12 @@ import { getDocFileType as getFileType } from "@/lib/doc-file-type"
 import { API_BASE_URL } from "@/config/api"
 import { useDokumenModal } from "@/contexts/DokumenModalContext"
 import { useRealtimeSync } from "@/hooks/useRealtimeSync"
+import {
+  getMissingSignatures,
+  formatGap,
+  type TtdStatusData,
+  type DokumenHeaderNames,
+} from "@/lib/ttd-rules"
 
 // ── Cache PDF (blob) — module-level, bertahan lintas buka/tutup modal ──
 // Endpoint pdf_muk merender PDF on-the-fly dan mengirim header `no-store`,
@@ -140,6 +146,10 @@ export function DokumenModal({ isOpen, onClose, asesiId, asesiNama, jadwalId, on
   const [pdfUrls, setPdfUrls] = useState<Record<string, string>>({})
   // jadwal_id dari server (fallback ke prop) — dipakai subscribe realtime.
   const [serverJadwalId, setServerJadwalId] = useState<string>('')
+  // Status TTD per dokumen (dari /ttd-status) — sumber untuk tanda "kurang TTD".
+  const [ttdStatus, setTtdStatus] = useState<TtdStatusData | null>(null)
+  // Nama & barcode MAPA (penyusun/validator/manajer) dari data-dokumen.
+  const [dokumenHeader, setDokumenHeader] = useState<DokumenHeaderNames | null>(null)
 
   // Check if current user is direktur with a jadwalId
   const isDirekturMode = (() => {
@@ -174,6 +184,36 @@ export function DokumenModal({ isOpen, onClose, asesiId, asesiNama, jadwalId, on
           if (dataResult.data?.metode) {
             setMetode(dataResult.data.metode)
           }
+          if (dataResult.data) {
+            setDokumenHeader({
+              asesor_1: dataResult.data.asesor_1 ?? null,
+              asesor_2: dataResult.data.asesor_2 ?? null,
+              nama_asesi: dataResult.data.nama_asesi ?? null,
+              nama_penyusun: dataResult.data.nama_penyusun ?? null,
+              nama_validator: dataResult.data.nama_validator ?? null,
+              nama_manajer: dataResult.data.nama_manajer ?? null,
+              barcode_penyusun: dataResult.data.barcode_penyusun ?? null,
+              barcode_validator: dataResult.data.barcode_validator ?? null,
+              barcode_manajer: dataResult.data.barcode_manajer ?? null,
+            })
+          }
+        }
+
+        // Status TTD per dokumen — dipakai menandai node & panel kanan.
+        // Gagal / kosong → jangan tandai apa pun (fail-open).
+        try {
+          const ttdRes = await fetch(`${API_BASE_URL}/ttd-status/${asesiId}`, {
+            headers: {
+              "Accept": "application/json",
+              "Authorization": `Bearer ${token}`,
+            },
+          })
+          if (ttdRes.ok) {
+            const ttdJson = await ttdRes.json()
+            if (ttdJson?.data) setTtdStatus(ttdJson.data as TtdStatusData)
+          }
+        } catch {
+          /* fail-open */
         }
 
         // Fetch dokumen
@@ -238,6 +278,8 @@ export function DokumenModal({ isOpen, onClose, asesiId, asesiNama, jadwalId, on
       setPenetapanValue(null)
       setPdfUrls({})
       setServerJadwalId('')
+      setTtdStatus(null)
+      setDokumenHeader(null)
     }
   }, [isOpen])
 
@@ -291,6 +333,18 @@ export function DokumenModal({ isOpen, onClose, asesiId, asesiNama, jadwalId, on
 
   // Get only documents that have URLs
   const documentsWithUrls = documentList.filter(doc => doc.url !== null)
+
+  // Peta docType → slot yang belum TTD. Kosong = lengkap (atau data belum siap).
+  const missingByDocType = useMemo<Record<string, string[]>>(() => {
+    const out: Record<string, string[]> = {}
+    for (const doc of documentList) {
+      const gaps = getMissingSignatures(doc.docType, ttdStatus, dokumenHeader)
+      if (gaps.length > 0) {
+        out[doc.docType] = gaps.map(formatGap)
+      }
+    }
+    return out
+  }, [documentList, ttdStatus, dokumenHeader])
 
   // Auto-select document when modal opens — restore docType tersimpan (reload), kalau nggak ada pakai dok pertama
   useEffect(() => {
@@ -616,6 +670,8 @@ export function DokumenModal({ isOpen, onClose, asesiId, asesiNama, jadwalId, on
                                 const hasDocument = !!doc.url
                                 const isSelected = selectedDoc?.key === doc.key
                                 const isLastInSection = di === sectionDocs.length - 1
+                                const missing = missingByDocType[doc.docType] ?? []
+                                const isIncomplete = hasDocument && missing.length > 0
                                 return (
                                   <div
                                     key={doc.key}
@@ -636,9 +692,11 @@ export function DokumenModal({ isOpen, onClose, asesiId, asesiNama, jadwalId, on
                                       borderRadius: '50%',
                                       background: isSelected
                                         ? sectionColor
-                                        : hasDocument
-                                          ? '#0b815a'
-                                          : '#f5f5f5',
+                                        : isIncomplete
+                                          ? '#dc2626'
+                                          : hasDocument
+                                            ? '#0b815a'
+                                            : '#f5f5f5',
                                       color: isSelected
                                         ? '#fff'
                                         : hasDocument
@@ -647,9 +705,11 @@ export function DokumenModal({ isOpen, onClose, asesiId, asesiNama, jadwalId, on
                                       border: '3px solid',
                                       borderColor: isSelected
                                         ? sectionColor
-                                        : hasDocument
-                                          ? '#0b815a'
-                                          : '#ddd',
+                                        : isIncomplete
+                                          ? '#dc2626'
+                                          : hasDocument
+                                            ? '#0b815a'
+                                            : '#ddd',
                                       display: 'flex',
                                       alignItems: 'center',
                                       justifyContent: 'center',
@@ -672,10 +732,12 @@ export function DokumenModal({ isOpen, onClose, asesiId, asesiNama, jadwalId, on
                                       fontSize: '13px',
                                       color: isSelected
                                         ? sectionColor
-                                        : hasDocument
-                                          ? '#4e4e4e'
-                                          : '#999',
-                                      fontWeight: isSelected ? 'bold' : hasDocument ? '600' : 'normal',
+                                        : isIncomplete
+                                          ? '#dc2626'
+                                          : hasDocument
+                                            ? '#4e4e4e'
+                                            : '#999',
+                                      fontWeight: isSelected || isIncomplete ? 'bold' : hasDocument ? '600' : 'normal',
                                       paddingTop: '7px',
                                     }}>
                                       {doc.label}
@@ -713,6 +775,27 @@ export function DokumenModal({ isOpen, onClose, asesiId, asesiNama, jadwalId, on
                   <div style={{ borderRadius: '12px', height: '70vh', display: 'flex', flexDirection: 'column', position: 'relative' }}>
                     {selectedDoc ? (
                       <>
+                        {/* Peringatan TTD belum lengkap untuk dokumen aktif */}
+                        {(missingByDocType[selectedDoc.docType]?.length ?? 0) > 0 && (
+                          <div style={{
+                            margin: '0 16px 10px 16px',
+                            padding: '10px 14px',
+                            borderRadius: '8px',
+                            background: '#fef2f2',
+                            border: '1px solid #fecaca',
+                            color: '#b91c1c',
+                            fontSize: '13px',
+                            fontWeight: '600',
+                            display: 'flex',
+                            alignItems: 'flex-start',
+                            gap: '8px',
+                          }}>
+                            <FontAwesomeIcon icon={faTimes} style={{ fontSize: '13px', marginTop: '2px', color: '#dc2626' }} />
+                            <span>
+                              Kurang TTD: {missingByDocType[selectedDoc.docType].join(', ')}
+                            </span>
+                          </div>
+                        )}
                         {/* Preview Area */}
                         <div
                           onMouseEnter={() => setIsPreviewHovered(true)}
