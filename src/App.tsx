@@ -36,6 +36,7 @@ import KanPaketRoute from './components/KanPaketRoute'
 
 // Route-level code splitting — each page loads only when navigated to
 const LoginPage = lazy(() => import('./pages/LoginPage'))
+const SsoPage = lazy(() => import('./pages/SsoPage'))
 const DashboardPage = lazy(() => import('./pages/DashboardPage'))
 const CapturePage = lazy(() => import('./pages/CapturePage'))
 const AttendancePage = lazy(() => import('./pages/AttendancePage'))
@@ -157,6 +158,7 @@ function App() {
           <Route path="/praasesmen/:idIzin/apl02" element={<PraAsesmenDataGate><AsesiOrAsesorRoute><Apl02Page /></AsesiOrAsesorRoute></PraAsesmenDataGate>} />
           <Route path="/praasesmen/:idIzin/apl02/success" element={<Apl02SuccessPage />} />
           <Route path="/praasesmen/:idIzin/apl02/failed" element={<Apl02FailedPage />} />
+          <Route path="/auth/sso" element={<SsoPage />} />
           <Route
             path="/login"
             element={
