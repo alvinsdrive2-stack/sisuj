@@ -1,4 +1,4 @@
-﻿import { useState, useEffect, useCallback, useRef } from "react"
+﻿import { useState, useEffect, useCallback, useRef, useMemo } from "react"
 import AsesmenBreadcrumb from "@/components/AsesmenBreadcrumb"
 import { useNavigate, useParams } from "react-router-dom"
 import MukLayout from "@/components/MukLayout"
@@ -47,9 +47,15 @@ interface Ak07DataItem {
   kelompok?: Kelompok // Keep for backward compatibility
 }
 
+interface LockInfo {
+  locked: boolean
+  reasons: string[]
+}
+
 interface ApiResponse {
   message: string
   data: {
+    lock?: LockInfo
     data?: {
       barcodes?: {
         asesi?: { url: string; tanggal: string; nama: string }
@@ -343,6 +349,37 @@ export default function FrAk07Page() {
     return getReferenceState(kategoriId, kelompokId, refId) === true
   }
 
+  // Lock AK07 live dari state lokal — aturan sama dengan Ak07LockService:
+  // kelompok 5 (Modifikasi): item ber-keterangan wajib Tidak, item tanpa
+  // keterangan tidak boleh Ya; kelompok 6 (Rekaman Rencana Asesmen): wajib Ya semua.
+  const ak07LockReasons = useMemo(() => {
+    if (!ak07Data?.length) return []
+    const reasons: string[] = []
+    const k5 = ak07Data.find(d => d.id === 5)
+    const k6 = ak07Data.find(d => d.id === 6)
+    if (k5) {
+      let kurang = 0, salahKosong = 0
+      k5.kategoris.forEach(kat => {
+        kat.referensis.forEach(ref => {
+          const state = getReferenceState(kat.id, 5, ref.id)
+          const adaKet = !!(ref.nama && ref.nama.trim())
+          if (adaKet) { if (state !== false) kurang++ }
+          else { if (state === true) salahKosong++ }
+        })
+      })
+      if (kurang > 0) reasons.push(`Mengidentifikasi Persyaratan Modifikasi dan Kontekstualisasi: ${kurang} item harus dipilih Tidak`)
+      if (salahKosong > 0) reasons.push(`Mengidentifikasi Persyaratan Modifikasi dan Kontekstualisasi: ${salahKosong} item tanpa keterangan tidak boleh dicentang`)
+    }
+    if (k6) {
+      let kurang = 0
+      k6.kategoris.forEach(kat => kat.referensis.forEach(ref => {
+        if (getReferenceState(kat.id, 6, ref.id) !== true) kurang++
+      }))
+      if (kurang > 0) reasons.push(`Rekaman Rencana Asesmen: semua item wajib dipilih Ya (${kurang} belum dipilih)`)
+    }
+    return reasons
+  }, [ak07Data, selectedReferences])
+
   const handleSave = async () => {
     // Resolve actualIdIzin for navigation
     let finalIdIzin = actualIdIzin || idIzin
@@ -375,6 +412,11 @@ export default function FrAk07Page() {
 
     // Sudah semua ttd → tetap POST jawaban di bawah, skip QR, lalu redirect ke FR AK 04
     const alreadySigned = tahap !== 0 && signing.allSigned
+
+    if (ak07LockReasons.length > 0) {
+      showWarning('FR AK 07 belum lengkap — ' + ak07LockReasons.join('; '))
+      return
+    }
 
     if (!alreadySigned && !signing.agreedChecklist) {
       showWarning("Silakan centang pernyataan bahwa Anda telah memahami dokumen ini.")
@@ -928,6 +970,17 @@ export default function FrAk07Page() {
             </tbody>
           </table>
 
+          {ak07LockReasons.length > 0 && (
+            <div style={{ background: '#fef2f2', border: '1px solid #fecaca', borderRadius: '8px', marginBottom: '16px', padding: '12px 14px', color: '#b91c1c' }}>
+              <div style={{ fontSize: '13px', fontWeight: '700', textTransform: 'uppercase', marginBottom: '6px' }}>
+                FR AK 07 belum lengkap — tanda tangan/lanjut terkunci
+              </div>
+              <ul style={{ margin: 0, paddingLeft: '18px', fontSize: '12px', lineHeight: 1.6 }}>
+                {ak07LockReasons.map((r, i) => <li key={i}>{r}</li>)}
+              </ul>
+            </div>
+          )}
+
           {/* Agreement Checklist */}
           {!signing.allSigned && (
           <div style={{ background: '#fff', border: '1px solid #000', borderRadius: '4px', marginBottom: '20px', padding: '12px' }}>
@@ -952,7 +1005,7 @@ export default function FrAk07Page() {
                 Kembali
               </ActionButton>
             )}
-            <ActionButton variant="primary" disabled={signing.buttonDisabled} onClick={handleSave}>
+            <ActionButton variant="primary" disabled={signing.buttonDisabled || ak07LockReasons.length > 0} onClick={handleSave}>
               {signing.buttonText}
             </ActionButton>
           </div>
