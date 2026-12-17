@@ -1308,6 +1308,20 @@ interface Unit {
   subunits: Subunit[]
 }
 
+interface Apl02LockInfo {
+  locked: boolean
+  reasons: string[]
+  checks?: {
+    all_kompeten?: boolean
+    metode?: string | null
+    metode_chosen?: boolean
+    has_ijazah?: boolean
+    has_referensi_kerja?: boolean
+    minimal_tahun?: number | null
+    needs_referensi_kerja?: boolean
+  }
+}
+
 interface Apl02Response {
   message: string
   data: {
@@ -1316,6 +1330,7 @@ interface Apl02Response {
     id_jadwal?: number
     units: Unit[]
     barcodes?: SubunitBarcodes
+    lock?: Apl02LockInfo
   }
 }
 
@@ -1346,6 +1361,7 @@ type Apl02Data = {
   metode?: 'observasi' | 'portofolio'
   is_dilanjutkan?: boolean
   units: Unit[]
+  lock?: Apl02LockInfo
 }
 
 // Floating modal for selecting doc type before upload
@@ -1499,15 +1515,18 @@ export default function Apl02Page() {
   const [isSaving, setIsSaving] = useState(false)
   const [_idIzin, setIdIzin] = useState<string | null>(null) // Will be used for POST request
 
-  const [uploadedFilesInfo, setUploadedFilesInfo] = useState<Array<{ id: number; name: string; path: string; kebenaran?: boolean }>>([])
+  const [uploadedFilesInfo, setUploadedFilesInfo] = useState<Array<{ id: number; name: string; path: string; kebenaran?: boolean; filetype?: string | null }>>([])
   const [filePanelRefreshKey, setFilePanelRefreshKey] = useState(0)
   const [kukChecklist, setKukChecklist] = useState<Record<string, 'K' | 'BK' | null>>({})
   // Bukti per ELEMEN (subunit). Satu sumber kebenaran — dulu disimpan per KUK
   // sehingga bisa desync dengan tampilan (file "dobel"/kanibal).
   const [buktiBySubunit, setBuktiBySubunit] = useState<Record<string, number[]>>({})
   const [excludedApiFileIds, setExcludedApiFileIds] = useState<Set<string>>(new Set()) // API files excluded from POST — composite key `${unitId}-${subunitId}-${fileId}`
-  // metodeAsesmen moved to RekomendasiAsesiSection - use ref for POST value
+  // metodeAsesmen moved to RekomendasiAsesiSection - ref utk POST, state utk render lock
   const metodeAsesmenRef = useRef<'observasi' | 'portofolio' | null>(null)
+  const [metodeState, setMetodeState] = useState<'observasi' | 'portofolio' | null>(null)
+  // Status kunci APL-02 dari backend (semua K / metode / bukti portofolio)
+  const [apl02Lock, setApl02Lock] = useState<Apl02LockInfo | null>(null)
   // savedMetodeRef: nyimpen metode dari API, gak kena interaksi checkbox.
   // Asesi submit pake ini biar backend INSERT ulang gak ilangin metode yg udah dipilih asesor.
   const savedMetodeRef = useRef<'observasi' | 'portofolio' | undefined>(undefined)
@@ -1548,6 +1567,7 @@ export default function Apl02Page() {
   // Handle metode asesmen change from RekomendasiAsesiSection
   const handleMetodeChange = useCallback((metode: 'observasi' | 'portofolio' | null) => {
     metodeAsesmenRef.current = metode
+    setMetodeState(metode)
   }, [])
 
   // ── Realtime sync metode asesmen ──
@@ -1569,6 +1589,7 @@ export default function Apl02Page() {
         // asesi nggak pernah ngubah metode (radio disabled), aman update.
         if (!isAsesor) {
           metodeAsesmenRef.current = fresh
+          setMetodeState(fresh)
           setApl02Data(prev => (prev && prev.metode !== fresh ? { ...prev, metode: fresh } : prev))
         }
       }
@@ -1929,6 +1950,7 @@ export default function Apl02Page() {
             metodeFromApi = apl02Result.data.metode
             barcodesFromApi = apl02Result.data.barcodes
             isDilanjutkanFromApi = apl02Result.data.is_dilanjutkan
+            setApl02Lock(apl02Result.data.lock ?? null)
 
             // Map subunit.kompeten to kukChecklist — auto-ceklis 'K' kalau belum disimpan
             // [RESTORE 2026-09-19] Autofill 'K' diaktifkan kembali (per instruksi user):
@@ -2070,9 +2092,11 @@ export default function Apl02Page() {
           if (metodeFromApi) {
             metodeAsesmenRef.current = metodeFromApi
             savedMetodeRef.current = metodeFromApi
+            setMetodeState(metodeFromApi)
           } else {
             metodeAsesmenRef.current = null // No selection until asesor chooses
             savedMetodeRef.current = undefined
+            setMetodeState(null)
           }
         } else if (metodeFromApi && savedMetodeRef.current === undefined) {
           // Halaman asesi yang kebuka sebelum asesor memilih: simpan nilai
@@ -2249,6 +2273,39 @@ export default function Apl02Page() {
     )
   }
 
+  // ── Lock APL-02: hitung ulang dari state lokal + checks server ──
+  // Sumber kebenaran enforcement ada di backend (ttdApl02 422); memo ini
+  // hanya biar tombol TTD/Lanjut ke-disable live sesuai aturan yang sama.
+  const apl02LockReasons = useMemo(() => {
+    const reasons: string[] = []
+    if (!apl02Data?.units?.length) return reasons
+
+    // A. semua KUK harus K
+    const totalKuk = apl02Data.units.reduce(
+      (n, u) => n + u.subunits.reduce((m, s) => m + s.kuk_list.length, 0), 0)
+    const kCount = Object.values(kukChecklist).filter(v => v === 'K').length
+    const adaBK = Object.values(kukChecklist).some(v => v === 'BK')
+    if (totalKuk > 0 && (!adaBK && kCount < totalKuk || adaBK)) reasons.push('Semua KUK harus Kompeten (K)')
+
+    // B1. metode
+    const metode = isAsesor ? metodeState : (metodeState ?? savedMetodeRef.current ?? apl02Data.metode ?? null)
+    if (!metode) reasons.push('Metode asesmen belum dipilih (Observasi/Portofolio)')
+
+    // B2. portofolio: ijazah + referensi kerja (kalau syarat pengalaman > 0 thn)
+    if (metode === 'portofolio') {
+      const checks = apl02Lock?.checks
+      const hasIjazah = uploadedFilesInfo.some(f => apl02DocKind(`${f.filetype || ''} ${f.name || ''}`) === 'ijazah')
+      if (checks?.has_ijazah === false && !hasIjazah) reasons.push('Bukti ijazah belum dilampirkan')
+      const needsRef = checks?.needs_referensi_kerja === true
+      const hasRef = uploadedFilesInfo.some(f => apl02DocKind(`${f.filetype || ''} ${f.name || ''}`) === 'referensi')
+      if (needsRef && !hasRef) {
+        const thn = checks?.minimal_tahun
+        reasons.push(`Bukti referensi kerja belum dilampirkan (pengalaman minimal ${thn ?? ''} tahun)`)
+      }
+    }
+    return reasons
+  }, [apl02Data, kukChecklist, metodeState, isAsesor, uploadedFilesInfo, apl02Lock])
+
   // ── Autosave draft APL-02 (debounce) ─────────────────────────────
   // Crash / session expired tidak bikin isi ulang dari nol.
   // Draft TIDAK trigger status/submitted_at — hanya upsert jawaban.
@@ -2332,6 +2389,13 @@ export default function Apl02Page() {
   const handleSubmit = async (saveOnly = false) => {
     if (!signing.agreedChecklist) {
       showWarning("Silakan centang pernyataan bahwa Anda telah memahami dokumen ini.")
+      return
+    }
+
+    // Lock APL-02: jangan lanjut sebelum semua syarat terpenuhi (semua K,
+    // metode dipilih, bukti portofolio lengkap). Backend menolak 422 juga.
+    if (apl02LockReasons.length > 0) {
+      showWarning('APL-02 belum lengkap — tidak bisa TTD/Lanjut: ' + apl02LockReasons.join('; '))
       return
     }
 
@@ -2447,6 +2511,19 @@ export default function Apl02Page() {
           return
         }
 
+        // Metode tersimpan → cek ulang lock sebelum QR (bukti portofolio dsb)
+        try {
+          const lockRes = await fetch(`${API_BASE_URL}/praasesmen/${finalIdIzin}/apl02-lock`, { headers: authHeaders() })
+          if (lockRes.ok) {
+            const lockJson = await lockRes.json()
+            const lockInfo = lockJson?.data
+            if (lockInfo?.locked) {
+              showWarning('Metode tersimpan, tetapi APL-02 belum lengkap — ' + (lockInfo.reasons || []).join('; '))
+              return
+            }
+          }
+        } catch { /* biarkan QR jalan bila cek lock gagal */ }
+
         // Kabari halaman asesi yang kebuka duluan biar metodenya ke-update
         // realtime (best-effort, gagal publish tidak menggagalkan flow).
         publishMetodeUpdate({ metode: metodeAsesmenRef.current })
@@ -2514,6 +2591,7 @@ export default function Apl02Page() {
             if (freshJson?.data?.metode === 'observasi' || freshJson?.data?.metode === 'portofolio') {
               metodeToPost = freshJson.data.metode
               savedMetodeRef.current = freshJson.data.metode
+            setMetodeState(freshJson.data.metode)
             }
           }
         } catch { /* biarkan kosong kalau GET gagal */ }
@@ -2879,6 +2957,17 @@ export default function Apl02Page() {
           onMetodeChange={handleMetodeChange}
         />
 
+        {apl02LockReasons.length > 0 && (
+          <div style={{ background: '#fef2f2', border: '1px solid #fecaca', borderRadius: '8px', marginBottom: '16px', padding: '12px 14px', color: '#b91c1c' }}>
+            <div style={{ fontSize: '13px', fontWeight: '700', textTransform: 'uppercase', marginBottom: '6px' }}>
+              APL-02 belum lengkap — tanda tangan/lanjut terkunci
+            </div>
+            <ul style={{ margin: 0, paddingLeft: '18px', fontSize: '12px', lineHeight: 1.6 }}>
+              {apl02LockReasons.map((r, i) => <li key={i}>{r}</li>)}
+            </ul>
+          </div>
+        )}
+
         <div style={{ background: '#fff', border: '1px solid #000', borderRadius: '4px', marginBottom: '20px', padding: '12px' }}>
           <label style={{ display: 'flex', alignItems: 'flex-start', gap: '10px', cursor: 'pointer' }}>
             <CustomCheckbox
@@ -2899,11 +2988,11 @@ export default function Apl02Page() {
             </ActionButton>
           )}
           {tahap === 1 && !isAsesor && (!asesiHasSigned || !anyAsesorSigned) && (
-            <ActionButton variant="primary" onClick={() => handleSubmit(true)} disabled={isSaving}>
+            <ActionButton variant="primary" onClick={() => handleSubmit(true)} disabled={isSaving || apl02LockReasons.length > 0}>
               {anyAsesorSigned ? 'Tanda Tangan' : 'Simpan & Tanda Tangan'}
             </ActionButton>
           )}
-          <ActionButton variant="primary" disabled={tahap === 1 && !isAsesor && jenisKelas !== '2' ? !signing.allAsesorSigned : signing.buttonDisabled} onClick={() => handleSubmit(false)}>
+          <ActionButton variant="primary" disabled={(tahap === 1 && !isAsesor && jenisKelas !== '2' ? !signing.allAsesorSigned : signing.buttonDisabled) || apl02LockReasons.length > 0} onClick={() => handleSubmit(false)}>
             {tahap === 1 && !isAsesor ? 'Lanjut ke MUK' : signing.buttonText}
           </ActionButton>
         </div>
