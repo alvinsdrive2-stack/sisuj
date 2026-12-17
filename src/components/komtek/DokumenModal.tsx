@@ -406,6 +406,46 @@ export function DokumenModal({ isOpen, onClose, asesiId, asesiNama, jadwalId, on
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, asesiId, dokumenResponse, selectedDoc?.docType])
 
+  // ── Auto-fix TTD: modal dibuka direktur/komtek → lengkapi QR yang kurang ──
+  // Backend (POST /ttd-status/{id}/auto-fix) membuat barcode QR untuk slot
+  // wajib yang kosong + menyamakan timestamp antar penanda dokumen yang sama.
+  // Sekali per asesi per sesi modal — gagal = diam, status lama tetap tampil.
+  const autoFixDoneRef = useRef('')
+  useEffect(() => {
+    if (!isOpen || !asesiId || !ttdStatus || !dokumenResponse || !dokumenHeader) return
+    if (autoFixDoneRef.current === asesiId) return
+    if (Object.keys(missingByDocType).length === 0) return
+
+    let roleId = 0
+    try {
+      roleId = JSON.parse(localStorage.getItem('user_data') || '{}')?.role?.id ?? 0
+    } catch { /* biarkan 0 — bukan direktur/komtek */ }
+    if (roleId !== RoleId.DIREKTUR_LSP && roleId !== RoleId.KOMTEK) return
+
+    autoFixDoneRef.current = asesiId
+    ;(async () => {
+      try {
+        const token = localStorage.getItem('access_token')
+        const res = await fetch(`${API_BASE_URL}/ttd-status/${asesiId}/auto-fix`, {
+          method: 'POST',
+          headers: { 'Accept': 'application/json', 'Authorization': `Bearer ${token}` },
+        })
+        if (!res.ok) return
+        const json = await res.json()
+        const fixed: Record<string, string[]> = json?.data?.fixed ?? {}
+        if (Object.keys(fixed).length === 0) return
+        if (json?.data?.status) setTtdStatus(json.data.status as TtdStatusData)
+        // PDF dirender on-the-fly dari barcode — buang blob cache supaya
+        // QR yang baru dibuat ikut tercetak saat prefetch jalan lagi.
+        for (const t of Object.keys(urlByDocType.current)) invalidatePdfBlob(asesiId, t)
+        setPdfUrls({})
+        refreshDokumenSilent()
+      } catch {
+        /* diam — tanda "Kurang TTD" tetap tampil dari status lama */
+      }
+    })()
+  }, [isOpen, asesiId, ttdStatus, dokumenResponse, dokumenHeader, missingByDocType, refreshDokumenSilent])
+
   // ── Realtime: dokumen ditandatangani asesi/asesor → update kanvas saja ──
   // Channel `jadwal.{jadwal_id}` dipublish backend setelah TTD/submit.
   // Kita refetch daftar dokumen diam-diam (tanpa spinner, tanpa reset pilihan),
@@ -727,26 +767,38 @@ export function DokumenModal({ isOpen, onClose, asesiId, asesiNama, jadwalId, on
                                       )}
                                     </div>
                                     {/* Label */}
-                                    <span style={{
-                                      marginLeft: '12px',
-                                      fontSize: '13px',
-                                      color: isSelected
-                                        ? sectionColor
-                                        : isIncomplete
-                                          ? '#dc2626'
-                                          : hasDocument
-                                            ? '#4e4e4e'
-                                            : '#999',
-                                      fontWeight: isSelected || isIncomplete ? 'bold' : hasDocument ? '600' : 'normal',
-                                      paddingTop: '7px',
-                                    }}>
-                                      {doc.label}
-                                      {!hasDocument && (
-                                        <span style={{ fontSize: '11px', color: '#bbb', fontWeight: 'normal', marginLeft: '6px' }}>
-                                          (Belum ada)
-                                        </span>
+                                    <div style={{ marginLeft: '12px', paddingTop: '7px', flex: 1, minWidth: 0 }}>
+                                      <span style={{
+                                        fontSize: '13px',
+                                        color: isSelected
+                                          ? sectionColor
+                                          : isIncomplete
+                                            ? '#dc2626'
+                                            : hasDocument
+                                              ? '#4e4e4e'
+                                              : '#999',
+                                        fontWeight: isSelected || isIncomplete ? 'bold' : hasDocument ? '600' : 'normal',
+                                      }}>
+                                        {doc.label}
+                                        {!hasDocument && (
+                                          <span style={{ fontSize: '11px', color: '#bbb', fontWeight: 'normal', marginLeft: '6px' }}>
+                                            (Belum ada)
+                                          </span>
+                                        )}
+                                      </span>
+                                      {isIncomplete && (
+                                        <div style={{
+                                          marginTop: '2px',
+                                          fontSize: '11px',
+                                          lineHeight: '1.35',
+                                          color: '#dc2626',
+                                          fontWeight: '500',
+                                          wordBreak: 'break-word',
+                                        }}>
+                                          Kurang TTD: {missing.join(', ')}
+                                        </div>
                                       )}
-                                    </span>
+                                    </div>
                                     {/* Colored line segment for completed/has-doc nodes */}
                                     {hasDocument && !isLastInSection && (
                                       <div style={{
@@ -775,27 +827,6 @@ export function DokumenModal({ isOpen, onClose, asesiId, asesiNama, jadwalId, on
                   <div style={{ borderRadius: '12px', height: '70vh', display: 'flex', flexDirection: 'column', position: 'relative' }}>
                     {selectedDoc ? (
                       <>
-                        {/* Peringatan TTD belum lengkap untuk dokumen aktif */}
-                        {(missingByDocType[selectedDoc.docType]?.length ?? 0) > 0 && (
-                          <div style={{
-                            margin: '0 16px 10px 16px',
-                            padding: '10px 14px',
-                            borderRadius: '8px',
-                            background: '#fef2f2',
-                            border: '1px solid #fecaca',
-                            color: '#b91c1c',
-                            fontSize: '13px',
-                            fontWeight: '600',
-                            display: 'flex',
-                            alignItems: 'flex-start',
-                            gap: '8px',
-                          }}>
-                            <FontAwesomeIcon icon={faTimes} style={{ fontSize: '13px', marginTop: '2px', color: '#dc2626' }} />
-                            <span>
-                              Kurang TTD: {missingByDocType[selectedDoc.docType].join(', ')}
-                            </span>
-                          </div>
-                        )}
                         {/* Preview Area */}
                         <div
                           onMouseEnter={() => setIsPreviewHovered(true)}
