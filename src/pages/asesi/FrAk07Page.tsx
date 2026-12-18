@@ -356,7 +356,6 @@ export default function FrAk07Page() {
     if (!ak07Data?.length) return []
     const reasons: string[] = []
     const k5 = ak07Data.find(d => d.id === 5)
-    const k6 = ak07Data.find(d => d.id === 6)
     if (k5) {
       let kurang = 0, salahKosong = 0
       k5.kategoris.forEach(kat => {
@@ -370,13 +369,8 @@ export default function FrAk07Page() {
       if (kurang > 0) reasons.push(`Mengidentifikasi Persyaratan Modifikasi dan Kontekstualisasi: ${kurang} item harus dipilih Tidak`)
       if (salahKosong > 0) reasons.push(`Mengidentifikasi Persyaratan Modifikasi dan Kontekstualisasi: ${salahKosong} item tanpa keterangan tidak boleh dicentang`)
     }
-    if (k6) {
-      let kurang = 0
-      k6.kategoris.forEach(kat => kat.referensis.forEach(ref => {
-        if (getReferenceState(kat.id, 6, ref.id) !== true) kurang++
-      }))
-      if (kurang > 0) reasons.push(`Rekaman Rencana Asesmen: semua item wajib dipilih Ya (${kurang} belum dipilih)`)
-    }
+    // Rekaman Rencana Asesmen (kelompok 6) dipaksa Ya di UI + backend —
+    // tidak perlu dihitung sebagai alasan lock. (Aturan tetap di backend.)
     return reasons
   }, [ak07Data, selectedReferences])
 
@@ -487,14 +481,13 @@ export default function FrAk07Page() {
       // Kelompok 6 (Rekaman Rencana Asesmen) - boolean Ya/Tidak + text keterangan
       const rencanaAsesmenData = ak07Data.find(d => d.urut === 3)
       if (rencanaAsesmenData && rencanaAsesmenData.kategoris[0]) {
-        const kategoriId = rencanaAsesmenData.kategoris[0].id
         rencanaAsesmenData.kategoris[0].referensis.forEach(ref => {
-          const isChecked = isReferenceChecked(kategoriId, rencanaAsesmenData.id, ref.id)
+          // Rekaman Rencana Asesmen (kelompok 6) WAJIB Ya — kirim true
           const keterangan = textAnswers[ref.id] || ''
           answers.push({
             referensi_id: ref.id,
             kelompok_id: rencanaAsesmenData.id,
-            value: { bool: isChecked, text: keterangan }
+            value: { bool: true, text: keterangan }
           })
         })
       }
@@ -800,13 +793,9 @@ export default function FrAk07Page() {
                       </td>
                       <td style={{ border: '1px solid #000', padding: '8px', textAlign: 'center' }}>
                         <CustomCheckbox
-                          checked={getReferenceState(kategoriId, rencanaAsesmenData.id, ref.id) === false}
-                          onChange={(shiftKey) => {
-                            if (isCheckboxDisabled) return
-                            if (shiftKey) handleBulkToggle(rencanaAsesmenData.id, rencanaAsesmenData.kategoris, false)
-                            else handleReferenceChange(kategoriId, rencanaAsesmenData.id, ref.id, false)
-                          }}
-                          disabled={isDisabled}
+                          checked={false}
+                          onChange={() => {}}
+                          disabled
                         />
                       </td>
                       <td style={{ border: '1px solid #000', padding: '4px', fontSize: '14px' }}>
