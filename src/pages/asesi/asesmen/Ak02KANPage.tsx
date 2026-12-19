@@ -231,9 +231,13 @@ export default function Ak02KANPage() {
   const numDit = parseFloat(totalSkorDit) || 0
   const numPg = parseFloat(totalSkorPg) || 0
   const numEsai = parseFloat(totalSkorEsai) || 0
-  const nilaiDit = numDit / 10 * 50
-  const nilaiPg = numPg / 20 * 30
-  const nilaiEsai = numEsai / 10 * 20
+  // "Jumlah Skor Soal" dinamis: jumlah soal paket x skala (DIT 3, PG 1, Esai 3).
+  const maksDit = kanNilai?.maks_skor_dit ?? 30
+  const maksPg = kanNilai?.maks_skor_pg ?? 20
+  const maksEsai = kanNilai?.maks_skor_esai ?? 30
+  const nilaiDit = maksDit > 0 ? numDit / maksDit * 50 : 0
+  const nilaiPg = maksPg > 0 ? numPg / maksPg * 30 : 0
+  const nilaiEsai = maksEsai > 0 ? numEsai / maksEsai * 20 : 0
   const skorAkhir = nilaiDit + nilaiPg + nilaiEsai
   // Minimal nilai kelulusan: jenjang >= 7 → 70, di bawahnya → 65
   const thresholdNilai = Number(jenjang) >= 7 ? 70 : 65
@@ -414,9 +418,9 @@ export default function Ak02KANPage() {
                         <table width="100%" cellSpacing="0" cellPadding="3" style={{ border: '0', marginLeft: '18px' }}>
                           <tbody>
                             {[
-                              { label: 'Skor Pertanyaan DIT', pembagi: '30' },
-                              { label: 'Skor Pertanyaan Pilihan Ganda', pembagi: '20' },
-                              { label: 'Skor Pertanyaan Esai', pembagi: '30' },
+                              { label: 'Skor Pertanyaan DIT', pembagi: String(maksDit) },
+                              { label: 'Skor Pertanyaan Pilihan Ganda', pembagi: String(maksPg) },
+                              { label: 'Skor Pertanyaan Esai', pembagi: String(maksEsai) },
                             ].map(({ label, pembagi }) => (
                               <tr key={label}>
                                 <td style={{ border: '0', width: '18px', verticalAlign: 'top' }}>•</td>
@@ -475,21 +479,21 @@ export default function Ak02KANPage() {
             </tr>
             <tr>
               <td style={td}>1. FR IA 04B<br />Pertanyaan DIT</td>
-              <td style={{ ...td, textAlign: 'center' }}>30</td>
+              <td style={{ ...td, textAlign: 'center' }}>{kanNilai?.maks_skor_dit ?? 30}</td>
               <td style={{ ...td, textAlign: 'center' }}>{kanNilai?.total_skor_dit ?? '-'}</td>
               <td style={{ ...td, textAlign: 'center' }}>{kanNilai?.bobot_dit ?? 50}</td>
               <td style={{ ...td, textAlign: 'center' }}>{kanNilai?.nilai_skor_dit != null ? kanNilai.nilai_skor_dit.toFixed(2) : nilaiDit.toFixed(2)}</td>
             </tr>
             <tr>
               <td style={td}>2. FR IA 05<br />Pertanyaan Pilihan Ganda</td>
-              <td style={{ ...td, textAlign: 'center' }}>20</td>
+              <td style={{ ...td, textAlign: 'center' }}>{kanNilai?.maks_skor_pg ?? 20}</td>
               <td style={{ ...td, textAlign: 'center' }}>{kanNilai?.total_skor_pg ?? '-'}</td>
               <td style={{ ...td, textAlign: 'center' }}>{kanNilai?.bobot_pg ?? 30}</td>
               <td style={{ ...td, textAlign: 'center' }}>{kanNilai?.nilai_skor_pg != null ? kanNilai.nilai_skor_pg.toFixed(2) : nilaiPg.toFixed(2)}</td>
             </tr>
             <tr>
               <td style={td}>3. FR IA 06<br />Pertanyaan Esai</td>
-              <td style={{ ...td, textAlign: 'center' }}>30</td>
+              <td style={{ ...td, textAlign: 'center' }}>{kanNilai?.maks_skor_esai ?? 30}</td>
               <td style={{ ...td, textAlign: 'center' }}>{kanNilai?.total_skor_esai ?? '-'}</td>
               <td style={{ ...td, textAlign: 'center' }}>{kanNilai?.bobot_esai ?? 20}</td>
               <td style={{ ...td, textAlign: 'center' }}>{kanNilai?.nilai_skor_esai != null ? kanNilai.nilai_skor_esai.toFixed(2) : nilaiEsai.toFixed(2)}</td>
