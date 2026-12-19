@@ -2290,9 +2290,10 @@ export default function Apl02Page() {
     const adaBK = Object.values(kukChecklist).some(v => v === 'BK')
     if (totalKuk > 0 && (!adaBK && kCount < totalKuk || adaBK)) reasons.push('Semua KUK harus Kompeten (K)')
 
-    // B1. metode — wajib mulai tahap 1. Tahap 0 / link UUID boleh kosong
-    // (asesi isi & TTD dulu, asesor pilih metode belakangan).
-    const metodeWajib = !isUuidFlow && (tahap ?? 0) >= 1
+    // B1. metode — hanya wajib untuk ASESOR mulai tahap 1 (asesor yang memilih
+    // metode). Asesi tidak pernah wajib: radio metode memang di-lock untuk
+    // asesi — dulu asesi di blok karena metode belum dipilih asesor.
+    const metodeWajib = isAsesor && (tahap ?? 0) >= 1
     const metode = isAsesor ? metodeState : (metodeState ?? savedMetodeRef.current ?? apl02Data.metode ?? null)
     if (metodeWajib && !metode) reasons.push('Metode asesmen belum dipilih (Observasi/Portofolio)')
 
@@ -2606,7 +2607,7 @@ export default function Apl02Page() {
       // saveOnly=true (Simpan & TTA) tetap diizinkan — asesi TTD boleh dulu.
       // UUID flow: dikecualikan — gak nuju MUK (ke apl02/success) dan metodenya
       // ditentukan belakangan oleh asesor.
-      if (!saveOnly && !metodeToPost && !isUuidFlow && (tahap ?? 0) >= 1) {
+      if (isAsesor && !saveOnly && !metodeToPost && (tahap ?? 0) >= 1) {
         showWarning("Metode asesmen belum dipilih asesor. Menunggu asesor memilih Observasi/Portofolio.")
         return
       }
