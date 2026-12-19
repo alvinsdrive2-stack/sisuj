@@ -9,7 +9,7 @@ import UuidStepIndicator from "@/components/UuidStepIndicator"
 import { useAuth } from "@/contexts/auth-context"
 import { useToast } from "@/contexts/ToastContext"
 import { extractErrorMessage, extractApiError } from "@/lib/error-utils"
-import { resolvePraasesmenIzin, clearUuidSession } from "@/lib/praasesmen-session"
+import { resolvePraasesmenIzin, clearUuidSession, hasUuidSession } from "@/lib/praasesmen-session"
 import { useKegiatanByRole } from "@/hooks/useKegiatanByRole"
 import { useDataDokumenPraAsesmen } from "@/hooks/useDataDokumenPraAsesmen"
 import { CustomCheckbox } from "@/components/ui/Checkbox"
@@ -1506,8 +1506,9 @@ export default function Apl02Page() {
   const { asesorList, namaAsesi, jenjang, tahap, jadwalId, jenisKelas, idAsesor2 } = useDataDokumenPraAsesmen(idIzin)
   const { showSuccess, showError, showWarning } = useToast()
 
-  // UUID flow only valid at tahap 0
-  const isUuidFlow = resolved.isUuidSession && (tahap === 0 || tahap === undefined)
+  // UUID flow ditentukan oleh sesi UUID di sessionStorage, bukan nilai tahap
+  // dari backend (tahap bisa beda/berubah dan bikin lock metode nyala salah).
+  const isUuidFlow = resolved.isUuidSession || hasUuidSession()
 
   const [apl02Data, setApl02Data] = useState<Apl02Data | null>(null)
   const [isDataLoading, setIsDataLoading] = useState(true)
@@ -2278,6 +2279,8 @@ export default function Apl02Page() {
   // hanya biar tombol TTD/Lanjut ke-disable live sesuai aturan yang sama.
   const apl02LockReasons = useMemo(() => {
     const reasons: string[] = []
+    // UUID flow: semua lock (termasuk metode) di-bypass di tahap ini.
+    if (isUuidFlow) return reasons
     if (!apl02Data?.units?.length) return reasons
 
     // A. semua KUK harus K
